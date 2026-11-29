@@ -1,6 +1,7 @@
 // @trace DD-task-002 DD-task-001 DD-communication-001 DD-capture-001
 import { defineComponent, h, nextTick, onMounted, onUnmounted, ref, type PropType } from "vue";
 import { addDraftImage, getActiveDraft } from "../background/task-repository";
+import { getActiveCaptureTab, openCaptureTab } from "../shared/chrome/capture";
 import { getDomainKeyFromHostname } from "../shared/domain";
 import type { DraftFields } from "../shared/task-types";
 import { validateTaskForm, type TaskFormErrors } from "../shared/task-validation";
@@ -30,6 +31,7 @@ export const TaskEditor = defineComponent({
     const ready = ref(false);
     const working = ref(false);
     const capturing = ref(false);
+    const captureTabMatches = ref(false);
     const saveStatus = ref<"saved" | "saving" | "failed">("saved");
     const error = ref("");
     const errors = ref<TaskFormErrors>({});
@@ -43,6 +45,28 @@ export const TaskEditor = defineComponent({
     let saveChain = Promise.resolve();
     let disposed = false;
     let captureStream: MediaStream | null = null;
+
+    async function refreshCaptureTabMatch(): Promise<void> {
+      if (props.active.draft.kind !== "edit") return;
+      const currentUrl = fields.value.url;
+      let targetUrl: string;
+      try {
+        targetUrl = new URL(currentUrl).href;
+      } catch {
+        captureTabMatches.value = false;
+        return;
+      }
+      try {
+        const tab = await getActiveCaptureTab();
+        if (fields.value.url === currentUrl) {
+          captureTabMatches.value = tab !== null && tab.url === targetUrl;
+        }
+      } catch {
+        console.error("CAPTURE_ACTIVE_TAB_QUERY_FAILED");
+        captureTabMatches.value = false;
+        error.value = "撮影対象タブを確認できません。タスクのページを開いてください。";
+      }
+    }
 
     onMounted(async () => {
       try {
@@ -62,6 +86,9 @@ export const TaskEditor = defineComponent({
           objectUrls.push(url);
           return { id: image.id, url };
         });
+        if (stored.draft.kind === "edit") {
+          await refreshCaptureTabMatch();
+        }
         ready.value = true;
         loading.value = false;
         await nextTick();
@@ -107,6 +134,10 @@ export const TaskEditor = defineComponent({
       if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) return;
       fields.value = { ...fields.value, [key]: event.target.value };
       errors.value = {};
+      if (key === "url") {
+        captureTabMatches.value = false;
+        void refreshCaptureTabMatch();
+      }
       scheduleSave();
     }
 
@@ -117,14 +148,37 @@ export const TaskEditor = defineComponent({
 
     async function captureVisible(): Promise<void> {
       if (
-        working.value || capturing.value || !ready.value ||
-        props.active.draft.kind !== "registration"
+        working.value || capturing.value || !ready.value
       ) return;
       capturing.value = true;
       error.value = "";
       let stream: MediaStream | null = null;
       try {
-        const streamId = await requestCaptureStream(props.active.operation);
+        await saveChain;
+        if (sequence !== lastSaved || saveStatus.value === "failed") {
+          throw new PopupOperationError("DRAFT_SAVE_FAILED");
+        }
+        let captureTabId: number | undefined;
+        if (props.active.draft.kind === "edit") {
+          const validation = validateTaskForm({
+            ...fields.value,
+            dueDate: fields.value.dueDate === "" ? null : fields.value.dueDate,
+          });
+          if (validation.errors.url) {
+            errors.value = { url: validation.errors.url };
+            throw new PopupOperationError("INVALID_URL");
+          }
+          const targetUrl = new URL(fields.value.url).href;
+          const activeTab = await getActiveCaptureTab();
+          if (!activeTab || activeTab.url !== targetUrl) {
+            captureTabMatches.value = false;
+            await openCaptureTab(targetUrl);
+            return;
+          }
+          captureTabId = activeTab.id;
+          captureTabMatches.value = true;
+        }
+        const streamId = await requestCaptureStream(props.active.operation, captureTabId);
         const videoConstraints = {
           mandatory: {
             chromeMediaSource: "tab",
@@ -167,7 +221,7 @@ export const TaskEditor = defineComponent({
           }, "image/png");
         });
         if (disposed) return;
-        if (!await verifyCaptureTarget(props.active.operation)) {
+        if (!await verifyCaptureTarget(props.active.operation, captureTabId)) {
           throw new PopupOperationError("CAPTURE_TARGET_CHANGED");
         }
         const saved = await addDraftImage(props.active.operation, image);
@@ -308,7 +362,11 @@ export const TaskEditor = defineComponent({
               type: "button", disabled: working.value || capturing.value,
               "data-testid": "capture-visible", onClick: captureVisible,
             }, capturing.value ? "撮影中" : "表示範囲を撮影")
-            : h("p", "編集時の撮影と画像の差し替えは現在利用できません。"),
+            : h("button", {
+              type: "button", disabled: working.value || capturing.value,
+              "data-testid": "capture-visible", onClick: captureVisible,
+            }, capturing.value ? "撮影中"
+              : captureTabMatches.value ? "表示範囲を撮影" : "撮影対象ページを開く"),
           h("button", { type: "button", disabled: working.value || capturing.value, "data-testid": "edit-save", onClick: save }, "保存"),
           h("button", { type: "button", disabled: working.value || capturing.value, "data-testid": "edit-cancel", onClick: cancel }, "取消"),
         ]),

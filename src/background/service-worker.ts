@@ -5,10 +5,12 @@ import {
   registerCommandListener,
 } from "../shared/chrome/registration";
 import {
+  getCaptureTargetByTabId,
   getTabCaptureStreamId,
   isCaptureTargetCurrent,
   removeCaptureTarget,
   readCaptureTarget,
+  saveCaptureTarget,
   type CaptureTarget,
 } from "../shared/chrome/capture";
 import { getDomainKeyFromHostname } from "../shared/domain";
@@ -39,7 +41,9 @@ import {
 
 class InvalidRequestError extends Error {}
 class CaptureRequestError extends Error {
-  constructor(public readonly code: "CAPTURE_NOT_AVAILABLE" | "CAPTURE_TARGET_CHANGED" | "CAPTURE_FAILED") {
+  constructor(public readonly code:
+    "CAPTURE_NOT_AVAILABLE" | "CAPTURE_TARGET_CHANGED" | "CAPTURE_TARGET_MISSING" |
+    "CAPTURE_TARGET_INVALID" | "CAPTURE_FAILED") {
     super(code);
   }
 }
@@ -82,7 +86,7 @@ function isCaptureTarget(value: unknown): value is CaptureTarget {
     typeof value.url === "string";
 }
 
-async function handlePopupRequest(kind: string, payload: unknown): Promise<unknown> {
+async function handlePopupRequest(kind: string, payload: unknown, popupAllowed: boolean): Promise<unknown> {
   if (kind === "TASK_QUERY" && payload === null) return { tasks: await listTasks() };
   if (kind === "TASK_QUERY" && isRecord(payload) && payload.kind === "domain-suppressions") {
     return { suppressions: await domainSuppressionRepository.listDomainSuppressions() };
@@ -142,12 +146,36 @@ async function handlePopupRequest(kind: string, payload: unknown): Promise<unkno
     const operation = readOperation(payload.operation);
     const active = await getActiveDraft();
     if (
-      !active || active.draft.kind !== "registration" ||
+      !active ||
       active.operation.id !== operation.id || active.operation.generation !== operation.generation
     ) throw new TaskRepositoryError("STALE_OPERATION");
-    const targetValue = await readCaptureTarget(operation.id);
+    let targetValue = await readCaptureTarget(operation.id);
+    if (active.draft.kind === "edit" && kind === "CAPTURE_REQUEST") {
+      if (!popupAllowed || typeof payload.captureTabId !== "number" ||
+        !Number.isSafeInteger(payload.captureTabId)) {
+        throw new CaptureRequestError("CAPTURE_TARGET_MISSING");
+      }
+      let targetUrl: string;
+      try {
+        targetUrl = new URL(active.draft.fields.url).href;
+      } catch {
+        throw new CaptureRequestError("CAPTURE_TARGET_INVALID");
+      }
+      const target = await getCaptureTargetByTabId(payload.captureTabId);
+      if (!target || target.url !== targetUrl || !await isCaptureTargetCurrent(target)) {
+        throw new CaptureRequestError("CAPTURE_TARGET_CHANGED");
+      }
+      await saveCaptureTarget(operation.id, target);
+      targetValue = target;
+    } else if (active.draft.kind === "edit" && !popupAllowed) {
+      throw new CaptureRequestError("CAPTURE_TARGET_MISSING");
+    }
     if (!isCaptureTarget(targetValue)) throw new CaptureRequestError("CAPTURE_NOT_AVAILABLE");
     if (kind === "CAPTURE_RESULT") {
+      if (active.draft.kind === "edit" &&
+        (typeof payload.captureTabId !== "number" || targetValue.tabId !== payload.captureTabId)) {
+        throw new CaptureRequestError("CAPTURE_TARGET_CHANGED");
+      }
       return { valid: await isCaptureTargetCurrent(targetValue) };
     }
     if (!await isCaptureTargetCurrent(targetValue)) {
@@ -212,7 +240,7 @@ async function removeCaptureTargetAfterCompletion(operationId: string): Promise<
 
 const POPUP_OPERATIONS = new Set([
   "TASK_QUERY", "TASK_SAVE", "TASK_DELETE", "SUPPRESSION_UPDATE", "START_DRAFT", "GET_ACTIVE_DRAFT",
-  "SAVE_DRAFT", "RESUME_DRAFT", "DISCARD_DRAFT", "COMMIT_DRAFT",
+  "SAVE_DRAFT", "RESUME_DRAFT", "DISCARD_DRAFT", "COMMIT_DRAFT", "CAPTURE_REQUEST", "CAPTURE_RESULT",
 ]);
 const REGISTRATION_OPERATIONS = new Set([
   "GET_ACTIVE_DRAFT", "SAVE_DRAFT", "RESUME_DRAFT", "DISCARD_DRAFT", "COMMIT_DRAFT",
@@ -246,7 +274,7 @@ registerMessageListener((request: unknown, sender, sendResponse) => {
   }
   const operation = reminderAllowed
     ? handleReminderRequest(request.kind, request.payload, sender)
-    : handlePopupRequest(request.kind, request.payload);
+    : handlePopupRequest(request.kind, request.payload, popupAllowed);
   void operation.then(
     (payload) => sendResponse({ requestId: validation.requestId, ok: true, payload }),
     (error: unknown) => {

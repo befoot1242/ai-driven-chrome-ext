@@ -1,5 +1,6 @@
-// @trace TS-002 TS-004
+// @trace TS-001 TS-002 TS-004
 import { rm } from "node:fs/promises";
+import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import { expect, test } from "./extension-fixture";
@@ -62,7 +63,70 @@ async function readStored(page: Page): Promise<{ task: unknown; imageCount: numb
   }));
 }
 
-test.describe("TS-002 一覧からのタスク管理", () => {
+test.describe("TS-001 TS-002 一覧からのタスク管理", () => {
+  test("編集内容を保存してから対象URLを開き、再開できる", async ({ extensionContext, extensionId }) => {
+    const server = createServer((_request, response) => {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end("<!doctype html><title>撮影対象</title><p>編集時撮影の対象</p>");
+    });
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    try {
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("試験サーバーのポートを取得できません。");
+      const page = await extensionContext.newPage();
+      await seed(page, extensionId);
+      await page.getByTestId("task-edit").click();
+      const targetUrl = `http://127.0.0.1:${address.port}/capture?source=edit`;
+      await page.getByTestId("edit-name").fill("撮影前の保存内容");
+      await page.getByTestId("edit-url").fill(targetUrl);
+      await expect(page.getByTestId("draft-status")).toHaveText("保存済み");
+
+      const targetPagePromise = extensionContext.waitForEvent("page");
+      await page.getByTestId("capture-visible").click();
+      const targetPage = await targetPagePromise;
+      await expect(targetPage).toHaveURL(targetUrl);
+      await expect(targetPage).toHaveTitle("撮影対象");
+      const otherPage = await extensionContext.newPage();
+      await otherPage.goto(`${targetUrl}&other=1`);
+      await otherPage.bringToFront();
+      const rejectedCapture = await page.evaluate(async () => {
+        const activeResponse: unknown = await chrome.runtime.sendMessage({
+          version: 1, requestId: crypto.randomUUID(), kind: "GET_ACTIVE_DRAFT", payload: null,
+        });
+        if (typeof activeResponse !== "object" || activeResponse === null ||
+          !("payload" in activeResponse) || typeof activeResponse.payload !== "object" ||
+          activeResponse.payload === null || !("active" in activeResponse.payload) ||
+          typeof activeResponse.payload.active !== "object" || activeResponse.payload.active === null ||
+          !("operation" in activeResponse.payload.active)) {
+          throw new Error("編集中の操作を取得できません。");
+        }
+        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (typeof tabs[0]?.id !== "number") throw new Error("撮影対象タブを取得できません。");
+        return chrome.runtime.sendMessage({
+          version: 1,
+          requestId: crypto.randomUUID(),
+          kind: "CAPTURE_REQUEST",
+          payload: { operation: activeResponse.payload.active.operation, captureTabId: tabs[0].id },
+        });
+      });
+      expect(rejectedCapture).toMatchObject({ ok: false, code: "CAPTURE_TARGET_CHANGED" });
+      await otherPage.close();
+      await targetPage.close();
+
+      await page.reload();
+      await expect(page.getByTestId("active-draft")).toBeVisible();
+      await page.getByTestId("draft-resume").click();
+      await expect(page.getByTestId("edit-name")).toHaveValue("撮影前の保存内容");
+      await expect(page.getByTestId("edit-url")).toHaveValue(targetUrl);
+      await page.getByTestId("edit-cancel").click();
+    } finally {
+      await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    }
+  });
+
   test("画像を保持して編集し、不正なURLでは確定しない", async ({ extensionContext, extensionId }) => {
     const page = await extensionContext.newPage();
     await seed(page, extensionId);

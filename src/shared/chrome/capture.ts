@@ -7,6 +7,11 @@ export interface CaptureTarget {
   url: string;
 }
 
+export interface ActiveCaptureTab {
+  id: number;
+  url: string;
+}
+
 const TARGET_PREFIX = "capture-target:";
 
 export async function readCaptureTarget(operationId: string): Promise<unknown> {
@@ -37,6 +42,23 @@ export async function getCaptureTarget(
   const mainFrame = frames?.find((frame) => frame.frameId === 0);
   if (!mainFrame || typeof mainFrame.documentId !== "string" || mainFrame.url !== url.href) return null;
   return { tabId: tab.id, windowId: tab.windowId, documentId: mainFrame.documentId, url: url.href };
+}
+
+export async function getActiveCaptureTab(): Promise<ActiveCaptureTab | null> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (
+    !tab || typeof tab.id !== "number" || typeof tab.url !== "string" ||
+    !/^https?:\/\//i.test(tab.url)
+  ) return null;
+  return { id: tab.id, url: new URL(tab.url).href };
+}
+
+export async function getCaptureTargetByTabId(tabId: number): Promise<CaptureTarget | null> {
+  return getCaptureTarget(await chrome.tabs.get(tabId));
+}
+
+export async function openCaptureTab(url: string): Promise<void> {
+  await chrome.tabs.create({ url, active: true });
 }
 
 export async function isCaptureTargetCurrent(target: CaptureTarget): Promise<boolean> {

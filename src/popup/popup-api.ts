@@ -1,4 +1,4 @@
-// @trace DD-communication-001 DD-task-002
+// @trace DD-communication-001 DD-task-002 DD-capture-001
 import { sendRuntimeMessage } from "../shared/chrome/runtime-message";
 import type { DomainSuppressionRecord, DraftFields, OperationRef, TaskRecord } from "../shared/task-types";
 
@@ -71,16 +71,16 @@ export async function queryDomainSuppressions(): Promise<DomainSuppressionRecord
   return payload.suppressions;
 }
 
-export async function requestCaptureStream(operation: OperationRef): Promise<string> {
-  const payload = await request("CAPTURE_REQUEST", { operation });
+export async function requestCaptureStream(operation: OperationRef, captureTabId?: number): Promise<string> {
+  const payload = await request("CAPTURE_REQUEST", { operation, captureTabId });
   if (!isRecord(payload) || typeof payload.streamId !== "string" || payload.streamId.length === 0) {
     throw new PopupOperationError("COMMUNICATION_FAILED");
   }
   return payload.streamId;
 }
 
-export async function verifyCaptureTarget(operation: OperationRef): Promise<boolean> {
-  const payload = await request("CAPTURE_RESULT", { operation });
+export async function verifyCaptureTarget(operation: OperationRef, captureTabId?: number): Promise<boolean> {
+  const payload = await request("CAPTURE_RESULT", { operation, captureTabId });
   if (!isRecord(payload) || typeof payload.valid !== "boolean") {
     throw new PopupOperationError("COMMUNICATION_FAILED");
   }
@@ -161,6 +161,13 @@ export function operationErrorMessage(error: unknown): string {
       return "撮影対象のタブまたはページが変わりました。対象ページからやり直してください。";
     case "CAPTURE_FAILED":
       return "対象ページの画面を取得できませんでした。対象ページで拡張機能を操作してから再試行してください。";
+    case "CAPTURE_TARGET_MISSING":
+      return "タスクのページを開いてから拡張機能を操作してください。";
+    case "DRAFT_SAVE_FAILED":
+      return "途中入力を保存できませんでした。入力を保持しています。";
+    case "INVALID_URL":
+    case "CAPTURE_TARGET_INVALID":
+      return "撮影前に有効なURLを入力してください。";
     case "IMAGE_COUNT_EXCEEDED":
       return "画像は10枚までです。";
     case "IMAGE_SIZE_EXCEEDED":

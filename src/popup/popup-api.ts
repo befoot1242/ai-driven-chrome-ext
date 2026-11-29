@@ -71,6 +71,22 @@ export async function queryDomainSuppressions(): Promise<DomainSuppressionRecord
   return payload.suppressions;
 }
 
+export async function requestCaptureStream(operation: OperationRef): Promise<string> {
+  const payload = await request("CAPTURE_REQUEST", { operation });
+  if (!isRecord(payload) || typeof payload.streamId !== "string" || payload.streamId.length === 0) {
+    throw new PopupOperationError("COMMUNICATION_FAILED");
+  }
+  return payload.streamId;
+}
+
+export async function verifyCaptureTarget(operation: OperationRef): Promise<boolean> {
+  const payload = await request("CAPTURE_RESULT", { operation });
+  if (!isRecord(payload) || typeof payload.valid !== "boolean") {
+    throw new PopupOperationError("COMMUNICATION_FAILED");
+  }
+  return payload.valid;
+}
+
 export async function queryActiveDraft(): Promise<ActiveDraftView | null> {
   const payload = await request("GET_ACTIVE_DRAFT", null);
   if (!isRecord(payload) || !("active" in payload)) throw new PopupOperationError("COMMUNICATION_FAILED");
@@ -139,6 +155,16 @@ export function operationErrorMessage(error: unknown): string {
       return "停止終了日時には、現在より後の日時を入力してください。";
     case "INVALID_DOMAIN":
       return "対象ドメインが変更されています。一覧を開き直してください。";
+    case "CAPTURE_NOT_AVAILABLE":
+      return "撮影対象を確認できません。対象ページを開き直してから登録してください。";
+    case "CAPTURE_TARGET_CHANGED":
+      return "撮影対象のタブまたはページが変わりました。対象ページからやり直してください。";
+    case "CAPTURE_FAILED":
+      return "対象ページの画面を取得できませんでした。対象ページで拡張機能を操作してから再試行してください。";
+    case "IMAGE_COUNT_EXCEEDED":
+      return "画像は10枚までです。";
+    case "IMAGE_SIZE_EXCEEDED":
+      return "撮影画像が5,000,000バイトを超えています。";
     case "COMMUNICATION_FAILED":
       return "結果を確認できませんでした。再読み込みして状態を確認してください。";
     default:

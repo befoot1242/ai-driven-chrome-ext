@@ -4,6 +4,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  addDraftImage,
   commitDraft,
   createDomainSuppressionRepository,
   deleteTask,
@@ -327,6 +328,62 @@ describe("TS-002 登録・編集の制限と再開", () => {
     ]);
     await discardDraft(resumed);
     expect(await captures(false)).toEqual([]);
+  });
+});
+
+describe("TS-001 撮影画像の途中入力", () => {
+  it("画像を途中入力に追加し、追加順で保持する", async () => {
+    const operation = await startDraft(registrationDraft());
+
+    const added = await addDraftImage(operation, new Blob(["image-data"], { type: "image/png" }));
+
+    const active = await getActiveDraft();
+    expect(added.position).toBe(0);
+    expect(active?.draft.images.map((item) => item.id)).toEqual([added.id]);
+  });
+
+  it("10枚目かつ5,000,000バイトの画像を受け入れる", async () => {
+    const draft = {
+      ...registrationDraft(),
+      images: Array.from({ length: 9 }, (_, index) => image(`image-${index}`, "task-1", index)),
+    };
+    const operation = await startDraft(draft);
+
+    const added = await addDraftImage(operation, new Blob([new Uint8Array(5_000_000)]));
+
+    expect(added.position).toBe(9);
+    expect((await getActiveDraft())?.draft.images).toHaveLength(10);
+  });
+
+  it("11枚目の画像を拒否し、既存画像を保持する", async () => {
+    const draft = {
+      ...registrationDraft(),
+      images: Array.from({ length: 10 }, (_, index) => image(`image-${index}`, "task-1", index)),
+    };
+    const operation = await startDraft(draft);
+
+    await expect(addDraftImage(operation, new Blob(["extra"])))
+      .rejects.toMatchObject({ code: "IMAGE_COUNT_EXCEEDED" });
+    expect((await getActiveDraft())?.draft.images.map((item) => item.id))
+      .toEqual(draft.images.map((item) => item.id));
+  });
+
+  it("5,000,001バイトの画像を拒否し、途中入力を変更しない", async () => {
+    const operation = await startDraft(registrationDraft());
+
+    await expect(addDraftImage(operation, new Blob([new Uint8Array(5_000_001)])))
+      .rejects.toMatchObject({ code: "IMAGE_SIZE_EXCEEDED" });
+    expect((await getActiveDraft())?.draft.images).toEqual([]);
+  });
+
+  it("再開前の世代から画像を追加できない", async () => {
+    const operation = await startDraft(registrationDraft());
+    const resumed = await resumeDraft(operation);
+
+    await expect(addDraftImage(operation, new Blob(["stale"])))
+      .rejects.toMatchObject({ code: "STALE_OPERATION" });
+    expect((await getActiveDraft())?.operation).toEqual(resumed);
+    expect((await getActiveDraft())?.draft.images).toEqual([]);
   });
 });
 

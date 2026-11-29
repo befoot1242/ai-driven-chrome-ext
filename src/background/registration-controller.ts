@@ -1,11 +1,14 @@
 // @trace DD-task-002 DD-communication-001 DD-task-001
 import { openRegistrationWindow } from "../shared/chrome/registration";
+import { getCaptureTarget, saveCaptureTarget } from "../shared/chrome/capture";
 import type { OperationRef } from "../shared/task-types";
 import { startDraft, TaskRepositoryError } from "./task-repository";
 
 class InvalidTargetError extends Error {}
 
-export async function beginRegistration(tab: Pick<chrome.tabs.Tab, "id" | "url"> | undefined): Promise<void> {
+export async function beginRegistration(
+  tab: Pick<chrome.tabs.Tab, "id" | "windowId" | "url"> | undefined,
+): Promise<void> {
   let url: URL;
   try {
     if (!tab || typeof tab.id !== "number" || typeof tab.url !== "string") {
@@ -34,6 +37,13 @@ export async function beginRegistration(tab: Pick<chrome.tabs.Tab, "id" | "url">
     console.error(code);
     await openRegistrationWindow(new URLSearchParams({ error: code }).toString());
     return;
+  }
+  try {
+    const target = await getCaptureTarget(tab);
+    if (target) await saveCaptureTarget(operation.id, target);
+    else console.error("CAPTURE_TARGET_UNAVAILABLE");
+  } catch {
+    console.error("CAPTURE_TARGET_UNAVAILABLE");
   }
   await openRegistrationWindow(new URLSearchParams({
     operation: operation.id,

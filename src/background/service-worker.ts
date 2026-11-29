@@ -1,9 +1,16 @@
-// @trace DD-communication-001 DD-task-001
+// @trace DD-communication-001 DD-task-001 DD-capture-001
 import { getRuntimeIdentity, registerMessageListener } from "../shared/chrome/runtime-listener";
 import {
   indicateRegistrationFailure,
   registerCommandListener,
 } from "../shared/chrome/registration";
+import {
+  getTabCaptureStreamId,
+  isCaptureTargetCurrent,
+  removeCaptureTarget,
+  readCaptureTarget,
+  type CaptureTarget,
+} from "../shared/chrome/capture";
 import { getDomainKeyFromHostname } from "../shared/domain";
 import { sameDomainKey } from "../shared/domain-types";
 import type { DraftFields, OperationRef } from "../shared/task-types";
@@ -26,6 +33,11 @@ import {
 } from "./task-repository";
 
 class InvalidRequestError extends Error {}
+class CaptureRequestError extends Error {
+  constructor(public readonly code: "CAPTURE_NOT_AVAILABLE" | "CAPTURE_TARGET_CHANGED" | "CAPTURE_FAILED") {
+    super(code);
+  }
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -55,6 +67,14 @@ function readTaskTarget(value: unknown): { id: string; expectedRevision: number 
     value.expectedRevision < 1
   ) throw new InvalidRequestError();
   return { id: value.id, expectedRevision: value.expectedRevision };
+}
+
+function isCaptureTarget(value: unknown): value is CaptureTarget {
+  return isRecord(value) &&
+    typeof value.tabId === "number" && Number.isSafeInteger(value.tabId) &&
+    typeof value.windowId === "number" && Number.isSafeInteger(value.windowId) &&
+    typeof value.documentId === "string" && value.documentId.length > 0 &&
+    typeof value.url === "string";
 }
 
 async function handlePopupRequest(kind: string, payload: unknown): Promise<unknown> {
@@ -112,6 +132,28 @@ async function handlePopupRequest(kind: string, payload: unknown): Promise<unkno
     }
     throw new InvalidRequestError();
   }
+  if (kind === "CAPTURE_REQUEST" || kind === "CAPTURE_RESULT") {
+    if (!isRecord(payload)) throw new InvalidRequestError();
+    const operation = readOperation(payload.operation);
+    const active = await getActiveDraft();
+    if (
+      !active || active.draft.kind !== "registration" ||
+      active.operation.id !== operation.id || active.operation.generation !== operation.generation
+    ) throw new TaskRepositoryError("STALE_OPERATION");
+    const targetValue = await readCaptureTarget(operation.id);
+    if (!isCaptureTarget(targetValue)) throw new CaptureRequestError("CAPTURE_NOT_AVAILABLE");
+    if (kind === "CAPTURE_RESULT") {
+      return { valid: await isCaptureTargetCurrent(targetValue) };
+    }
+    if (!await isCaptureTargetCurrent(targetValue)) {
+      throw new CaptureRequestError("CAPTURE_TARGET_CHANGED");
+    }
+    try {
+      return { streamId: await getTabCaptureStreamId(targetValue.tabId) };
+    } catch {
+      throw new CaptureRequestError("CAPTURE_FAILED");
+    }
+  }
   if (kind === "START_DRAFT") {
     if (!isRecord(payload) || typeof payload.id !== "string" || !payload.id) throw new InvalidRequestError();
     const result = await getTask(payload.id);
@@ -141,14 +183,26 @@ async function handlePopupRequest(kind: string, payload: unknown): Promise<unkno
   }
   if (kind === "RESUME_DRAFT") return { operation: await resumeDraft(readOperation(payload)) };
   if (kind === "DISCARD_DRAFT") {
-    await discardDraft(readOperation(payload));
+    const operation = readOperation(payload);
+    await discardDraft(operation);
+    await removeCaptureTargetAfterCompletion(operation.id);
     return null;
   }
   if (kind === "COMMIT_DRAFT") {
-    await commitDraft(readOperation(payload));
+    const operation = readOperation(payload);
+    await commitDraft(operation);
+    await removeCaptureTargetAfterCompletion(operation.id);
     return null;
   }
   throw new InvalidRequestError();
+}
+
+async function removeCaptureTargetAfterCompletion(operationId: string): Promise<void> {
+  try {
+    await removeCaptureTarget(operationId);
+  } catch {
+    console.error("CAPTURE_TARGET_CLEANUP_FAILED");
+  }
 }
 
 const POPUP_OPERATIONS = new Set([
@@ -157,6 +211,7 @@ const POPUP_OPERATIONS = new Set([
 ]);
 const REGISTRATION_OPERATIONS = new Set([
   "GET_ACTIVE_DRAFT", "SAVE_DRAFT", "RESUME_DRAFT", "DISCARD_DRAFT", "COMMIT_DRAFT",
+  "CAPTURE_REQUEST", "CAPTURE_RESULT",
 ]);
 
 registerMessageListener((request: unknown, sender, sendResponse) => {
@@ -182,6 +237,7 @@ registerMessageListener((request: unknown, sender, sendResponse) => {
     (payload) => sendResponse({ requestId: validation.requestId, ok: true, payload }),
     (error: unknown) => {
       const code = error instanceof TaskRepositoryError ? error.code
+        : error instanceof CaptureRequestError ? error.code
         : error instanceof InvalidRequestError ? "INVALID_REQUEST"
           : error instanceof DOMException && error.name === "QuotaExceededError" ? "STORAGE_FULL"
           : "OPERATION_FAILED";

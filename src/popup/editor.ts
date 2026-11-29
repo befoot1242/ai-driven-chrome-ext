@@ -1,10 +1,17 @@
-// @trace DD-task-002 DD-task-001 DD-communication-001
+// @trace DD-task-002 DD-task-001 DD-communication-001 DD-capture-001
 import { defineComponent, h, nextTick, onMounted, onUnmounted, ref, type PropType } from "vue";
-import { getActiveDraft } from "../background/task-repository";
+import { addDraftImage, getActiveDraft } from "../background/task-repository";
 import { getDomainKeyFromHostname } from "../shared/domain";
 import type { DraftFields } from "../shared/task-types";
 import { validateTaskForm, type TaskFormErrors } from "../shared/task-validation";
-import { operationErrorMessage, PopupOperationError, request, type ActiveDraftView } from "./popup-api";
+import {
+  operationErrorMessage,
+  PopupOperationError,
+  request,
+  requestCaptureStream,
+  verifyCaptureTarget,
+  type ActiveDraftView,
+} from "./popup-api";
 
 interface ImageView {
   id: string;
@@ -22,6 +29,7 @@ export const TaskEditor = defineComponent({
     const loading = ref(true);
     const ready = ref(false);
     const working = ref(false);
+    const capturing = ref(false);
     const saveStatus = ref<"saved" | "saving" | "failed">("saved");
     const error = ref("");
     const errors = ref<TaskFormErrors>({});
@@ -34,6 +42,7 @@ export const TaskEditor = defineComponent({
     let lastSaved = 0;
     let saveChain = Promise.resolve();
     let disposed = false;
+    let captureStream: MediaStream | null = null;
 
     onMounted(async () => {
       try {
@@ -67,6 +76,7 @@ export const TaskEditor = defineComponent({
 
     onUnmounted(() => {
       disposed = true;
+      captureStream?.getTracks().forEach((track) => track.stop());
       for (const url of objectUrls) URL.revokeObjectURL(url);
     });
 
@@ -103,6 +113,82 @@ export const TaskEditor = defineComponent({
     function removeImage(id: string): void {
       images.value = images.value.filter((image) => image.id !== id);
       scheduleSave();
+    }
+
+    async function captureVisible(): Promise<void> {
+      if (
+        working.value || capturing.value || !ready.value ||
+        props.active.draft.kind !== "registration"
+      ) return;
+      capturing.value = true;
+      error.value = "";
+      let stream: MediaStream | null = null;
+      try {
+        const streamId = await requestCaptureStream(props.active.operation);
+        const videoConstraints = {
+          mandatory: {
+            chromeMediaSource: "tab",
+            chromeMediaSourceId: streamId,
+          },
+        } as MediaTrackConstraints & {
+          mandatory: { chromeMediaSource: "tab"; chromeMediaSourceId: string };
+        };
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints });
+        captureStream = stream;
+        if (disposed) return;
+        const video = document.createElement("video");
+        video.muted = true;
+        video.playsInline = true;
+        video.srcObject = stream;
+        await video.play();
+        await new Promise<void>((resolve, reject) => {
+          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            resolve();
+            return;
+          }
+          video.addEventListener("loadeddata", () => resolve(), { once: true });
+          video.addEventListener("error", () => reject(new Error("CAPTURE_FRAME_UNAVAILABLE")), { once: true });
+        });
+        if (disposed) return;
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        if (video.videoWidth < 1 || video.videoHeight < 1) {
+          throw new Error("CAPTURE_FRAME_UNAVAILABLE");
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("CAPTURE_FRAME_UNAVAILABLE");
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const image = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error("CAPTURE_FRAME_UNAVAILABLE"));
+          }, "image/png");
+        });
+        if (disposed) return;
+        if (!await verifyCaptureTarget(props.active.operation)) {
+          throw new PopupOperationError("CAPTURE_TARGET_CHANGED");
+        }
+        const saved = await addDraftImage(props.active.operation, image);
+        if (disposed) return;
+        const url = URL.createObjectURL(saved.data);
+        objectUrls.push(url);
+        images.value = [...images.value, { id: saved.id, url }];
+        scheduleSave();
+      } catch (cause) {
+        if (disposed) return;
+        console.error("CAPTURE_FAILED");
+        error.value = cause instanceof Error && cause.message === "CAPTURE_FRAME_UNAVAILABLE"
+          ? "画面を画像化できませんでした。撮影対象を確認して再試行してください。"
+          : operationErrorMessage(cause);
+        await nextTick();
+        errorElement.value?.focus();
+      } finally {
+        stream?.getTracks().forEach((track) => track.stop());
+        if (captureStream === stream) captureStream = null;
+        capturing.value = false;
+      }
     }
 
     async function save(): Promise<void> {
@@ -176,7 +262,7 @@ export const TaskEditor = defineComponent({
           h("label", [
             "タスク名（必須）",
             h("input", {
-              ref: nameElement, value: fields.value.name, disabled: working.value,
+              ref: nameElement, value: fields.value.name, disabled: working.value || capturing.value,
               "data-testid": "edit-name", onInput: (event: Event) => changeField("name", event),
             }),
             errors.value.name ? h("span", { class: "error" }, errors.value.name) : null,
@@ -185,7 +271,7 @@ export const TaskEditor = defineComponent({
             "URL",
             h("input", {
               ref: urlElement, value: fields.value.url,
-              disabled: working.value || props.active.draft.kind === "registration",
+              disabled: working.value || capturing.value || props.active.draft.kind === "registration",
               "data-testid": "edit-url", onInput: (event: Event) => changeField("url", event),
             }),
             errors.value.url ? h("span", { class: "error" }, errors.value.url) : null,
@@ -195,7 +281,7 @@ export const TaskEditor = defineComponent({
           h("label", [
             "期限（YYYY-MM-DD）",
             h("input", {
-              ref: dateElement, value: fields.value.dueDate, disabled: working.value,
+              ref: dateElement, value: fields.value.dueDate, disabled: working.value || capturing.value,
               "data-testid": "edit-due-date", onInput: (event: Event) => changeField("dueDate", event),
             }),
             errors.value.dueDate ? h("span", { class: "error" }, errors.value.dueDate) : null,
@@ -203,7 +289,7 @@ export const TaskEditor = defineComponent({
           h("label", [
             "詳細",
             h("textarea", {
-              value: fields.value.detail, disabled: working.value,
+              value: fields.value.detail, disabled: working.value || capturing.value,
               "data-testid": "edit-detail", onInput: (event: Event) => changeField("detail", event),
             }),
           ]),
@@ -213,13 +299,18 @@ export const TaskEditor = defineComponent({
               h("img", { src: image.url, alt: `画像${index + 1}`, class: "thumbnail" }),
             ]),
             h("button", {
-              type: "button", disabled: working.value, "data-testid": `remove-image-${index}`,
+              type: "button", disabled: working.value || capturing.value, "data-testid": `remove-image-${index}`,
               onClick: () => removeImage(image.id),
             }, "画像を削除"),
           ]))),
-          h("p", "撮影と画像の差し替えは現在利用できません。"),
-          h("button", { type: "button", disabled: working.value, "data-testid": "edit-save", onClick: save }, "保存"),
-          h("button", { type: "button", disabled: working.value, "data-testid": "edit-cancel", onClick: cancel }, "取消"),
+          props.active.draft.kind === "registration"
+            ? h("button", {
+              type: "button", disabled: working.value || capturing.value,
+              "data-testid": "capture-visible", onClick: captureVisible,
+            }, capturing.value ? "撮影中" : "表示範囲を撮影")
+            : h("p", "編集時の撮影と画像の差し替えは現在利用できません。"),
+          h("button", { type: "button", disabled: working.value || capturing.value, "data-testid": "edit-save", onClick: save }, "保存"),
+          h("button", { type: "button", disabled: working.value || capturing.value, "data-testid": "edit-cancel", onClick: cancel }, "取消"),
         ]),
       ]);
     };

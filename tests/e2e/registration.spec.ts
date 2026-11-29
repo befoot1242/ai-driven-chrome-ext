@@ -23,10 +23,14 @@ test.describe("TS-001 登録画面起動の補助確認", () => {
       await page.bringToFront();
       const worker = extensionContext.serviceWorkers()[0];
       if (!worker) throw new Error("Service Worker が見つかりません。");
+      const serviceWorker = worker;
       const commands = await worker.evaluate(() => chrome.commands.getAll());
       expect(commands).toContainEqual(expect.objectContaining({ name: "open-registration", shortcut: "Ctrl+Shift+Y" }));
-      const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id);
-      if (tabId === undefined) throw new Error("試験タブを取得できません。");
+      const tab = await worker.evaluate(async () => {
+        const activeTab = (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+        return activeTab?.id === undefined ? null : { id: activeTab.id, windowId: activeTab.windowId };
+      });
+      if (!tab) throw new Error("試験タブを取得できません。");
       const output = await build({
         configFile: false,
         logLevel: "silent",
@@ -62,11 +66,23 @@ test.describe("TS-001 登録画面起動の補助確認", () => {
           }
         ).__testRegistrationController;
         await controller.beginRegistration(tab);
-      }, { id: tabId, url: page.url() });
+      }, { id: tab.id, windowId: tab.windowId, url: page.url() });
       const registration = await registrationPromise;
       await expect(registration).toHaveURL(/registration\/index\.html/);
       await expect(registration.getByTestId("edit-url")).toHaveValue(`${origin}/first?test=1`);
       await expect(registration.getByTestId("edit-url")).toBeDisabled();
+      const operationId = new URL(registration.url()).searchParams.get("operation");
+      if (!operationId) throw new Error("登録操作のIDを取得できません。");
+      const captureTarget = await worker.evaluate(async (id) => {
+        const key = `capture-target:${id}`;
+        return (await chrome.storage.session.get(key))[key];
+      }, operationId);
+      expect(captureTarget).toMatchObject({
+        tabId: tab.id,
+        windowId: tab.windowId,
+        url: `${origin}/first?test=1`,
+      });
+      expect(captureTarget).toHaveProperty("documentId", expect.any(String));
       await registration.getByTestId("edit-name").fill("最初のページのタスク");
       await expect(registration.getByTestId("draft-status")).toHaveText("保存済み");
       const duplicate = await extensionContext.newPage();
@@ -78,10 +94,11 @@ test.describe("TS-001 登録画面起動の補助確認", () => {
       const other = await extensionContext.newPage();
       await other.goto(`${origin}/second`);
       await other.bringToFront();
-      const otherTabId = await worker.evaluate(async () =>
-        (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id,
-      );
-      if (otherTabId === undefined) throw new Error("別の試験タブを取得できません。");
+      const otherTab = await worker.evaluate(async () => {
+        const activeTab = (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+        return activeTab?.id === undefined ? null : { id: activeTab.id, windowId: activeTab.windowId };
+      });
+      if (!otherTab) throw new Error("別の試験タブを取得できません。");
       const blockedPromise = extensionContext.waitForEvent("page");
       await helper.evaluate(async (tab) => {
         const controller = (
@@ -90,7 +107,7 @@ test.describe("TS-001 登録画面起動の補助確認", () => {
           }
         ).__testRegistrationController;
         await controller.beginRegistration(tab);
-      }, { id: otherTabId, url: other.url() });
+      }, { id: otherTab.id, windowId: otherTab.windowId, url: other.url() });
       const blocked = await blockedPromise;
       await expect(blocked.getByTestId("registration-error")).toContainText("進行中");
       await expect(registration.getByTestId("edit-name")).toHaveValue("最初のページのタスク");
@@ -98,12 +115,35 @@ test.describe("TS-001 登録画面起動の補助確認", () => {
 
       await registration.getByTestId("edit-save").click();
       await expect.poll(() => registration.isClosed()).toBe(true);
+      async function storedCaptureTarget(id: string): Promise<unknown> {
+        return serviceWorker.evaluate(async (operationId) => {
+          const key = `capture-target:${operationId}`;
+          return (await chrome.storage.session.get(key))[key] ?? null;
+        }, id);
+      }
+      await expect.poll(() => storedCaptureTarget(operationId)).toBeNull();
       const popup = await extensionContext.newPage();
       await popup.goto(`chrome-extension://${extensionId}/popup/index.html`);
       await expect(popup.getByTestId("task-item")).toContainText("最初のページのタスク");
       await popup.getByTestId("task-edit").click();
       await expect(popup.getByTestId("edit-url")).toHaveValue(`${origin}/first?test=1`);
       await popup.getByTestId("edit-cancel").click();
+
+      const discardedPromise = extensionContext.waitForEvent("page");
+      await helper.evaluate(async (target) => {
+        const controller = (
+          globalThis as typeof globalThis & {
+            __testRegistrationController: typeof import("../../src/background/registration-controller");
+          }
+        ).__testRegistrationController;
+        await controller.beginRegistration(target);
+      }, { ...tab, url: page.url() });
+      const discardedRegistration = await discardedPromise;
+      const discardedOperationId = new URL(discardedRegistration.url()).searchParams.get("operation");
+      if (!discardedOperationId) throw new Error("取消する登録操作のIDを取得できません。");
+      await discardedRegistration.getByTestId("edit-cancel").click();
+      await expect.poll(() => discardedRegistration.isClosed()).toBe(true);
+      await expect.poll(() => storedCaptureTarget(discardedOperationId)).toBeNull();
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }

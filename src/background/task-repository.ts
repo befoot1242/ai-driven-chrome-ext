@@ -1,4 +1,4 @@
-// @trace DD-task-001
+// @trace DD-task-001 DD-capture-001
 import { sameDomainKey, type DomainKey } from "../shared/domain-types";
 import { getDomainKeyFromHostname, normalizeHostname } from "../shared/domain";
 import { validateImageLimits } from "../shared/image-validation";
@@ -478,6 +478,29 @@ export async function updateDraftFields(
       validateDraft(draft);
       await validateDraftIds(transaction, draft);
       transaction.objectStore("edit_drafts").put(draft);
+    },
+  );
+}
+
+export async function addDraftImage(ref: OperationRef, data: Blob): Promise<ImageRecord> {
+  const imageId = crypto.randomUUID();
+  return transactionResult(
+    ["active_operation", "edit_drafts", "tasks", "images", "capture_temp"],
+    "readwrite",
+    async (transaction) => {
+      const active = await requireActiveOperation(transaction, ref);
+      const current = await getOperationDraft(transaction, active);
+      const image: ImageRecord = {
+        id: imageId,
+        taskId: current.taskId,
+        position: current.images.length,
+        data,
+      };
+      const draft = { ...current, images: [...current.images, image] };
+      validateDraft(draft);
+      await validateDraftIds(transaction, draft);
+      transaction.objectStore("edit_drafts").put(draft);
+      return image;
     },
   );
 }

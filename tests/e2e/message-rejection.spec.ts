@@ -45,4 +45,18 @@ test.describe("TS-004 通信要求の補助確認", () => {
       expect(response).toEqual({ requestId: "test", ok: false, code: "UNAUTHORIZED" });
     }
   });
+
+  test("別の拡張機能画面からリマインド情報を取得できない", async ({ extensionContext, extensionId }) => {
+    const page = await extensionContext.newPage();
+    await page.goto(`chrome-extension://${extensionId}/options/index.html`);
+    const response: unknown = await page.evaluate(() =>
+      chrome.runtime.sendMessage({
+        version: 1,
+        requestId: "reminder-test",
+        kind: "REMINDER_LOAD",
+        payload: { token: "untrusted-token" },
+      }),
+    );
+    expect(response).toEqual({ requestId: "reminder-test", ok: false, code: "UNAUTHORIZED" });
+  });
 });

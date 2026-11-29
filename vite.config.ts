@@ -1,3 +1,4 @@
+// @trace DD-reminder-001
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
@@ -14,6 +15,7 @@ export default defineConfig({
         background: resolve(__dirname, 'src/background/service-worker.ts'),
         popup: resolve(__dirname, 'src/popup/index.html'),
         registration: resolve(__dirname, 'src/registration/index.html'),
+        reminder: resolve(__dirname, 'src/reminder/index.html'),
         options: resolve(__dirname, 'src/options/index.html'),
       },
       output: {

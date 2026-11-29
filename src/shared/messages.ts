@@ -1,4 +1,4 @@
-// @trace DD-communication-001
+// @trace DD-communication-001 DD-reminder-001
 
 export type MessageKind =
   | "OPEN_REGISTRATION"
@@ -15,7 +15,11 @@ export type MessageKind =
   | "CAPTURE_REQUEST"
   | "CAPTURE_RESULT"
   | "CAPTURE_SCROLL"
-  | "NAVIGATION_CHANGED";
+  | "NAVIGATION_CHANGED"
+  | "REMINDER_LOAD"
+  | "REMINDER_CLOSE"
+  | "REMINDER_SUPPRESSION_UPDATE"
+  | "REMINDER_REFRESH";
 
 export interface MessageErrorResponse {
   requestId: string;

@@ -1,4 +1,4 @@
-// @trace DD-task-002 DD-task-001 DD-communication-001
+// @trace DD-task-002 DD-task-001 DD-communication-001 DD-reminder-001
 import { defineComponent, h, nextTick, onMounted, ref, type PropType } from "vue";
 import type { DomainKey } from "../shared/domain-types";
 import { getCurrentTimeZone, getLocalTimeCandidates, type LocalTimeCandidate } from "../shared/local-time";
@@ -19,6 +19,14 @@ function suppressionErrorMessage(cause: unknown): string {
 export const SuppressionEditor = defineComponent({
   props: {
     target: { type: Object as PropType<SuppressionTarget>, required: true },
+    sendRequest: {
+      type: Function as PropType<(kind: string, payload: unknown) => Promise<unknown>>,
+      default: request,
+    },
+    errorMessage: {
+      type: Function as PropType<(cause: unknown) => string>,
+      default: suppressionErrorMessage,
+    },
   },
   emits: ["finished"],
   setup(props, { emit }) {
@@ -66,7 +74,7 @@ export const SuppressionEditor = defineComponent({
       const payload = target.kind === "task"
         ? { kind: "task", id: target.task.id, expectedRevision: target.task.revision, until }
         : { kind: "domain", hostname: target.domain.value, domain: target.domain, until };
-      await request("SUPPRESSION_UPDATE", payload);
+      await props.sendRequest("SUPPRESSION_UPDATE", payload);
       emit("finished");
     }
 
@@ -129,7 +137,7 @@ export const SuppressionEditor = defineComponent({
         } else if (cause instanceof Error && cause.message === "日時の変換機能を利用できません。") {
           await fail(cause.message);
         } else {
-          await fail(suppressionErrorMessage(cause));
+          await fail(props.errorMessage(cause));
         }
       } finally {
         busy.value = false;
@@ -143,7 +151,7 @@ export const SuppressionEditor = defineComponent({
         await update(null);
       } catch (cause) {
         console.error("SUPPRESSION_UPDATE_FAILED");
-        await fail(suppressionErrorMessage(cause));
+        await fail(props.errorMessage(cause));
       } finally {
         busy.value = false;
       }

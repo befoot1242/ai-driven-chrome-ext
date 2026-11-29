@@ -1,4 +1,4 @@
-// @trace DD-communication-001
+// @trace DD-communication-001 DD-reminder-001
 import type { MessageErrorResponse, MessageKind } from "../shared/messages";
 
 const MESSAGE_KINDS: ReadonlySet<string> = new Set<MessageKind>([
@@ -17,6 +17,10 @@ const MESSAGE_KINDS: ReadonlySet<string> = new Set<MessageKind>([
   "CAPTURE_RESULT",
   "CAPTURE_SCROLL",
   "NAVIGATION_CHANGED",
+  "REMINDER_LOAD",
+  "REMINDER_CLOSE",
+  "REMINDER_SUPPRESSION_UPDATE",
+  "REMINDER_REFRESH",
 ]);
 
 export function rejectUnavailableRequest(request: unknown): MessageErrorResponse {

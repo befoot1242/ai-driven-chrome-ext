@@ -1,4 +1,4 @@
-// @trace DD-communication-001 DD-task-001 DD-capture-001
+// @trace DD-communication-001 DD-task-001 DD-capture-001 DD-reminder-001
 import { getRuntimeIdentity, registerMessageListener } from "../shared/chrome/runtime-listener";
 import {
   indicateRegistrationFailure,
@@ -16,6 +16,11 @@ import { sameDomainKey } from "../shared/domain-types";
 import type { DraftFields, OperationRef } from "../shared/task-types";
 import { isExtensionPageSender, isPopupSender, rejectUnavailableRequest } from "./message-router";
 import { beginRegistration } from "./registration-controller";
+import {
+  handleReminderRequest,
+  registerReminderController,
+  ReminderRequestError,
+} from "./reminder-controller";
 import {
   commitDraft,
   deleteTask,
@@ -213,13 +218,17 @@ const REGISTRATION_OPERATIONS = new Set([
   "GET_ACTIVE_DRAFT", "SAVE_DRAFT", "RESUME_DRAFT", "DISCARD_DRAFT", "COMMIT_DRAFT",
   "CAPTURE_REQUEST", "CAPTURE_RESULT",
 ]);
+const REMINDER_OPERATIONS = new Set([
+  "REMINDER_LOAD", "REMINDER_CLOSE", "REMINDER_SUPPRESSION_UPDATE",
+]);
 
 registerMessageListener((request: unknown, sender, sendResponse) => {
   const validation = rejectUnavailableRequest(request);
   if (
     validation.code !== "OPERATION_UNAVAILABLE" ||
     !isRecord(request) || typeof request.kind !== "string" ||
-    (!POPUP_OPERATIONS.has(request.kind) && !REGISTRATION_OPERATIONS.has(request.kind))
+    (!POPUP_OPERATIONS.has(request.kind) && !REGISTRATION_OPERATIONS.has(request.kind) &&
+      !REMINDER_OPERATIONS.has(request.kind))
   ) {
     sendResponse(validation);
     return;
@@ -229,15 +238,21 @@ registerMessageListener((request: unknown, sender, sendResponse) => {
     isPopupSender(sender, identity.id, identity.origin);
   const registrationAllowed = REGISTRATION_OPERATIONS.has(request.kind) &&
     isExtensionPageSender(sender, identity.id, identity.origin, "/registration/index.html");
-  if (!popupAllowed && !registrationAllowed) {
+  const reminderAllowed = REMINDER_OPERATIONS.has(request.kind) &&
+    isExtensionPageSender(sender, identity.id, identity.origin, "/reminder/index.html");
+  if (!popupAllowed && !registrationAllowed && !reminderAllowed) {
     sendResponse({ requestId: validation.requestId, ok: false, code: "UNAUTHORIZED" });
     return;
   }
-  void handlePopupRequest(request.kind, request.payload).then(
+  const operation = reminderAllowed
+    ? handleReminderRequest(request.kind, request.payload, sender)
+    : handlePopupRequest(request.kind, request.payload);
+  void operation.then(
     (payload) => sendResponse({ requestId: validation.requestId, ok: true, payload }),
     (error: unknown) => {
       const code = error instanceof TaskRepositoryError ? error.code
         : error instanceof CaptureRequestError ? error.code
+        : error instanceof ReminderRequestError ? error.code
         : error instanceof InvalidRequestError ? "INVALID_REQUEST"
           : error instanceof DOMException && error.name === "QuotaExceededError" ? "STORAGE_FULL"
           : "OPERATION_FAILED";
@@ -247,6 +262,8 @@ registerMessageListener((request: unknown, sender, sendResponse) => {
   );
   return true;
 });
+
+registerReminderController();
 
 registerCommandListener((command, tab) => {
   if (command !== "open-registration") return;

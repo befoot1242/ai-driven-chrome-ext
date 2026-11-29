@@ -1,4 +1,4 @@
-// @trace TS-004
+// @trace TS-003 TS-004
 import { describe, expect, it } from "vitest";
 import { isPopupSender, rejectUnavailableRequest } from "../../src/background/message-router";
 
@@ -19,6 +19,14 @@ describe("TS-004 不正な通信要求", () => {
     expect(
       rejectUnavailableRequest({ version: 1, requestId: "test", kind: "TASK_QUERY", payload: null }),
     ).toEqual({ requestId: "test", ok: false, code: "OPERATION_UNAVAILABLE" });
+  });
+
+  it("リマインド操作を有効な要求として認識する", () => {
+    expect(rejectUnavailableRequest({
+      version: 1, requestId: "reminder-test", kind: "REMINDER_LOAD", payload: { token: "token" },
+    })).toEqual({
+      requestId: "reminder-test", ok: false, code: "OPERATION_UNAVAILABLE",
+    });
   });
 
   it("一覧要求は拡張機能の popup の ID・オリジン・パスを照合する", () => {

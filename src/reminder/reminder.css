@@ -1,0 +1,9 @@
+/* @trace DD-reminder-001 */
+body {
+  width: 520px;
+  height: 640px;
+}
+
+.reminder {
+  min-height: 100%;
+}

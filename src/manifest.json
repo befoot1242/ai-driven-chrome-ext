@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "description": "TODO: 説明",
   "minimum_chrome_version": "120",
-  "permissions": ["activeTab", "tabCapture", "webNavigation", "storage"],
+  "permissions": ["activeTab", "tabCapture", "webNavigation", "storage", "unlimitedStorage"],
+  "host_permissions": ["http://*/*", "https://*/*"],
   "commands": {
     "open-registration": {
       "suggested_key": { "default": "Ctrl+Shift+Y" },

@@ -1,0 +1,255 @@
+// @trace TS-003
+import { createServer, type Server } from "node:http";
+import type { BrowserContext, Page } from "@playwright/test";
+import { expect, test } from "./extension-fixture";
+
+async function seed(page: Page, extensionId: string): Promise<void> {
+  await page.goto(`chrome-extension://${extensionId}/options/index.html`);
+  await page.evaluate(async () => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("task-management", 2);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      const tasks = database.createObjectStore("tasks", { keyPath: "id" });
+      database.createObjectStore("images", { keyPath: "id" }).createIndex("taskId", "taskId");
+      database.createObjectStore("domain_suppressions", { keyPath: "hostname" });
+      database.createObjectStore("edit_drafts", { keyPath: "id" });
+      database.createObjectStore("capture_temp", { keyPath: "requestId" })
+        .createIndex("owner", ["owner.kind", "owner.id"]);
+      database.createObjectStore("active_operation");
+      tasks.put({
+        id: "reminder-task", url: "http://127.0.0.1/", hostname: "127.0.0.1",
+        name: "リマインド対象", dueDate: "2099-12-31", detail: "対象ページの確認",
+        completed: false, createdAt: "2026-01-01T00:00:00.000Z",
+        reminderSuppressedUntil: null, revision: 1,
+      });
+    };
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      request.result.close();
+      resolve();
+    };
+  }));
+}
+
+async function startTestServer(): Promise<{ server: Server; origin: string }> {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end("<!doctype html><title>Reminder test page</title><main>Source page</main>");
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("テスト用サーバーを起動できません。");
+  return { server, origin: `http://127.0.0.1:${address.port}` };
+}
+
+async function stopTestServer(server: Server): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => error ? reject(error) : resolve());
+  });
+}
+
+async function readTask(page: Page, extensionId: string): Promise<unknown> {
+  await page.goto(`chrome-extension://${extensionId}/options/index.html`);
+  return page.evaluate(async () => new Promise((resolve, reject) => {
+    const request = indexedDB.open("task-management");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const database = request.result;
+      const transaction = database.transaction("tasks", "readonly");
+      const task = transaction.objectStore("tasks").get("reminder-task");
+      transaction.oncomplete = () => {
+        database.close();
+        resolve(task.result);
+      };
+      transaction.onabort = () => {
+        database.close();
+        reject(transaction.error);
+      };
+    };
+  }));
+}
+
+async function readDomainSuppressions(page: Page, extensionId: string): Promise<unknown> {
+  await page.goto(`chrome-extension://${extensionId}/options/index.html`);
+  return page.evaluate(async () => new Promise((resolve, reject) => {
+    const request = indexedDB.open("task-management");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const database = request.result;
+      const transaction = database.transaction("domain_suppressions", "readonly");
+      const suppressions = transaction.objectStore("domain_suppressions").getAll();
+      transaction.oncomplete = () => {
+        database.close();
+        resolve(suppressions.result);
+      };
+      transaction.onabort = () => {
+        database.close();
+        reject(transaction.error);
+      };
+    };
+  }));
+}
+
+async function waitForReminderPage(context: BrowserContext): Promise<Page> {
+  await expect.poll(() =>
+    context.pages().some((page) => page.url().includes("/reminder/index.html")),
+  ).toBe(true);
+  const reminder = context.pages().find((page) => page.url().includes("/reminder/index.html"));
+  if (!reminder) throw new Error("リマインド画面が見つかりません。");
+  return reminder;
+}
+
+test.describe("TS-003 リマインド画面", () => {
+  test("対象ページで表示し、閉じた後は次の遷移で再表示する", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let setup: Page | undefined;
+    let source: Page | undefined;
+    let secondReminder: Page | undefined;
+    try {
+      setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      source = await extensionContext.newPage();
+      await source.goto(`${origin}/first`);
+      const firstReminder = await waitForReminderPage(extensionContext);
+      await expect(firstReminder).toHaveURL(/reminder\/index\.html/);
+      await expect(firstReminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+      await expect(firstReminder.getByTestId("reminder-task-item")).toContainText("対象ページの確認");
+      await expect(source.locator("[data-testid='reminder-task-item']")).toHaveCount(0);
+
+      await firstReminder.getByTestId("reminder-close").click();
+      await expect.poll(() => firstReminder.isClosed()).toBe(true);
+
+      await source.goto(`${origin}/next`);
+      secondReminder = await waitForReminderPage(extensionContext);
+      await expect(secondReminder).toHaveURL(/reminder\/index\.html/);
+      await expect(secondReminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+      await source.close();
+      source = undefined;
+      await expect.poll(() => secondReminder?.isClosed() ?? true).toBe(true);
+    } finally {
+      if (source && !source.isClosed()) await source.close();
+      if (setup && !setup.isClosed()) await setup.close();
+      if (secondReminder && !secondReminder.isClosed()) await secondReminder.close();
+      await stopTestServer(server);
+    }
+  });
+
+  test("リマインド画面から停止設定を保存して対象タスクを非表示にする", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let source: Page | undefined;
+    let reminder: Page | undefined;
+    try {
+      const setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      source = await extensionContext.newPage();
+      const cdp = await extensionContext.newCDPSession(source);
+      await cdp.send("Emulation.setTimezoneOverride", { timezoneId: "Etc/UTC" });
+      await source.goto(`${origin}/task-suppression`);
+      reminder = await waitForReminderPage(extensionContext);
+      const reminderCdp = await extensionContext.newCDPSession(reminder);
+      await reminderCdp.send("Emulation.setTimezoneOverride", { timezoneId: "Etc/UTC" });
+      await reminder.getByTestId("reminder-task-suppression").click();
+      await reminder.getByTestId("suppression-date").fill("2099-12-31");
+      await reminder.getByTestId("suppression-time").fill("23:59");
+      await reminder.getByTestId("suppression-save").click();
+      await expect.poll(() => reminder?.isClosed() ?? true).toBe(true);
+
+      const stored = await extensionContext.newPage();
+      expect(await readTask(stored, extensionId)).toMatchObject({
+        reminderSuppressedUntil: "2099-12-31T23:59:00.000Z",
+        revision: 2,
+      });
+      await stored.close();
+    } finally {
+      if (source && !source.isClosed()) await source.close();
+      if (reminder && !reminder.isClosed()) await reminder.close();
+      await stopTestServer(server);
+    }
+  });
+
+  test("リマインド画面から対象ドメインの停止設定を保存する", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let source: Page | undefined;
+    let reminder: Page | undefined;
+    try {
+      const setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      source = await extensionContext.newPage();
+      await source.goto(`${origin}/domain-suppression`);
+      reminder = await waitForReminderPage(extensionContext);
+      const cdp = await extensionContext.newCDPSession(reminder);
+      await cdp.send("Emulation.setTimezoneOverride", { timezoneId: "Etc/UTC" });
+      await reminder.getByTestId("reminder-domain-suppression").click();
+      await reminder.getByTestId("suppression-date").fill("2099-12-31");
+      await reminder.getByTestId("suppression-time").fill("23:59");
+      await reminder.getByTestId("suppression-save").click();
+      await expect.poll(() => reminder?.isClosed() ?? true).toBe(true);
+
+      const stored = await extensionContext.newPage();
+      expect(await readDomainSuppressions(stored, extensionId)).toEqual([
+        { hostname: "127.0.0.1", suppressedUntil: "2099-12-31T23:59:00.000Z" },
+      ]);
+      await stored.close();
+    } finally {
+      if (source && !source.isClosed()) await source.close();
+      if (reminder && !reminder.isClosed()) await reminder.close();
+      await stopTestServer(server);
+    }
+  });
+
+  test("編集中も停止設定を拒否するが閉じる操作は許可する", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let source: Page | undefined;
+    let reminder: Page | undefined;
+    let popup: Page | undefined;
+    try {
+      const setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      source = await extensionContext.newPage();
+      const cdp = await extensionContext.newCDPSession(source);
+      await cdp.send("Emulation.setTimezoneOverride", { timezoneId: "Etc/UTC" });
+      await source.goto(`${origin}/active-edit`);
+      reminder = await waitForReminderPage(extensionContext);
+      const reminderCdp = await extensionContext.newCDPSession(reminder);
+      await reminderCdp.send("Emulation.setTimezoneOverride", { timezoneId: "Etc/UTC" });
+      popup = await extensionContext.newPage();
+      await popup.goto(`chrome-extension://${extensionId}/popup/index.html`);
+      await popup.getByTestId("task-edit").click();
+
+      await reminder.getByTestId("reminder-task-suppression").click();
+      await reminder.getByTestId("suppression-date").fill("2099-12-31");
+      await reminder.getByTestId("suppression-time").fill("23:59");
+      await reminder.getByTestId("suppression-save").click();
+      await expect(reminder.getByTestId("suppression-error"))
+        .toContainText("登録または編集が進行中");
+      await expect.poll(() => reminder?.isClosed() ?? false).toBe(false);
+      await reminder.getByTestId("suppression-cancel").click();
+      await reminder.getByTestId("reminder-close").click();
+      await expect.poll(() => reminder?.isClosed() ?? true).toBe(true);
+
+      await popup.getByTestId("edit-cancel").click();
+      await popup.close();
+      popup = undefined;
+    } finally {
+      if (popup && !popup.isClosed()) await popup.close();
+      if (source && !source.isClosed()) await source.close();
+      if (reminder && !reminder.isClosed()) await reminder.close();
+      await stopTestServer(server);
+    }
+  });
+});

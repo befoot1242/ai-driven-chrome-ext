@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, onMounted, onUnmounted, ref, type PropTyp
 import { addDraftImage, getActiveDraft, replaceDraftImage } from "../background/task-repository";
 import { getActiveCaptureTab, openCaptureTab } from "../shared/chrome/capture";
 import { getDomainKeyFromHostname } from "../shared/domain";
+import { waitForVideoFrame } from "../shared/capture-frame";
 import { createPageCapturePlan, pixelRegionsMatch } from "../shared/capture-stitch";
 import type { CapturePageGeometry, CapturePageResponse } from "../shared/capture-page-types";
 import type { DraftFields } from "../shared/task-types";
@@ -241,16 +242,6 @@ export const TaskEditor = defineComponent({
           height,
         },
       );
-    }
-
-    async function waitForVideoFrame(video: HTMLVideoElement): Promise<void> {
-      await new Promise<void>((resolve, reject) => {
-        if (typeof video.requestVideoFrameCallback !== "function") {
-          reject(new Error("CAPTURE_FRAME_UNAVAILABLE"));
-          return;
-        }
-        video.requestVideoFrameCallback(() => resolve());
-      });
     }
 
     async function captureLoadedPage(

@@ -13,6 +13,7 @@ type RepositoryErrorCode =
   | "IMAGE_SIZE_EXCEEDED"
   | "CONFLICT"
   | "NOT_FOUND"
+  | "IMAGE_NOT_FOUND"
   | "CORRUPT_DATA"
   | "INVALID_DOMAIN"
   | "INVALID_SUPPRESSION"
@@ -501,6 +502,38 @@ export async function addDraftImage(ref: OperationRef, data: Blob): Promise<Imag
       await validateDraftIds(transaction, draft);
       transaction.objectStore("edit_drafts").put(draft);
       return image;
+    },
+  );
+}
+
+export async function replaceDraftImage(
+  ref: OperationRef,
+  imageId: string,
+  data: Blob,
+): Promise<ImageRecord> {
+  const replacementId = crypto.randomUUID();
+  return transactionResult(
+    ["active_operation", "edit_drafts", "tasks", "images", "capture_temp"],
+    "readwrite",
+    async (transaction) => {
+      const active = await requireActiveOperation(transaction, ref);
+      const current = await getOperationDraft(transaction, active);
+      const position = current.images.findIndex((image) => image.id === imageId);
+      if (position < 0) throw new TaskRepositoryError("IMAGE_NOT_FOUND");
+      const replacement: ImageRecord = {
+        id: replacementId,
+        taskId: current.taskId,
+        position,
+        data,
+      };
+      const draft: Draft = {
+        ...current,
+        images: current.images.map((image, index) => index === position ? replacement : image),
+      };
+      validateDraft(draft);
+      await validateDraftIds(transaction, draft);
+      transaction.objectStore("edit_drafts").put(draft);
+      return replacement;
     },
   );
 }

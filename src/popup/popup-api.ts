@@ -145,6 +145,8 @@ export function operationErrorMessage(error: unknown): string {
       return "保存済みデータが変更されています。入力は保持されています。";
     case "NOT_FOUND":
       return "対象のタスクが見つかりません。入力は保持されています。";
+    case "IMAGE_NOT_FOUND":
+      return "差し替え対象の画像が見つかりません。入力は保持されています。";
     case "LEGACY_TEMP_DATA":
       return "以前の途中入力または撮影結果を移行できないため、タスクを読み込めません。データは削除されていません。";
     case "DATABASE_BLOCKED":

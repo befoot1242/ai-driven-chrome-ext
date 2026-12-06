@@ -12,6 +12,7 @@ import {
   getActiveDraft,
   getTask,
   listTasks,
+  replaceDraftImage,
   resumeDraft,
   saveDraft,
   saveTask,
@@ -374,6 +375,80 @@ describe("TS-001 撮影画像の途中入力", () => {
     await expect(addDraftImage(operation, new Blob([new Uint8Array(5_000_001)])))
       .rejects.toMatchObject({ code: "IMAGE_SIZE_EXCEEDED" });
     expect((await getActiveDraft())?.draft.images).toEqual([]);
+  });
+
+  it("10枚の編集中画像を同じ位置で差し替え、他の画像を保持する", async () => {
+    const originalImages = Array.from({ length: 10 }, (_, index) =>
+      image(`image-${index}`, "task-1", index));
+    const saved = await saveTask(task(), originalImages, null);
+    const operation = await startDraft({
+      ...registrationDraft("edit-draft", saved.id),
+      kind: "edit",
+      baseRevision: saved.revision,
+      fields: { name: "テスト", url: saved.url, dueDate: "", detail: "" },
+      images: originalImages,
+    });
+
+    const replaced = await replaceDraftImage(
+      operation,
+      "image-4",
+      new Blob(["replacement-image"]),
+    );
+
+    expect(replaced.position).toBe(4);
+    expect((await getActiveDraft())?.draft.images.map(({ id, position }) => ({ id, position })))
+      .toEqual([
+        { id: "image-0", position: 0 },
+        { id: "image-1", position: 1 },
+        { id: "image-2", position: 2 },
+        { id: "image-3", position: 3 },
+        { id: replaced.id, position: 4 },
+        { id: "image-5", position: 5 },
+        { id: "image-6", position: 6 },
+        { id: "image-7", position: 7 },
+        { id: "image-8", position: 8 },
+        { id: "image-9", position: 9 },
+      ]);
+
+    await commitDraft(operation);
+    const committed = await getTask(saved.id);
+    expect(committed?.images).toHaveLength(10);
+    expect(committed?.images.map((item) => item.id)).toEqual([
+      "image-0", "image-1", "image-2", "image-3", replaced.id,
+      "image-5", "image-6", "image-7", "image-8", "image-9",
+    ]);
+    const committedReplacement = committed?.images.find((item) => item.id === replaced.id);
+    if (!committedReplacement) throw new Error("差し替え後の画像がありません。");
+    expect(await committedReplacement.data.text()).toBe("replacement-image");
+    for (const index of [0, 1, 2, 3, 5, 6, 7, 8, 9]) {
+      const unchanged = committed?.images[index];
+      if (!unchanged) throw new Error(`画像 ${index} がありません。`);
+      expect(await unchanged.data.text()).toBe(`image-${index}`);
+    }
+  });
+
+  it("上限を超える差し替え画像を拒否して途中入力を保持する", async () => {
+    const original = image("original");
+    const operation = await startDraft({
+      ...registrationDraft(),
+      images: [original],
+    });
+
+    await expect(replaceDraftImage(
+      operation,
+      original.id,
+      new Blob([new Uint8Array(5_000_001)]),
+    )).rejects.toMatchObject({ code: "IMAGE_SIZE_EXCEEDED" });
+    expect((await getActiveDraft())?.draft.images).toEqual([original]);
+  });
+
+  it("存在しない差し替え対象を拒否して途中入力を保持する", async () => {
+    const draft = registrationDraft();
+    const operation = await startDraft(draft);
+
+    await expect(replaceDraftImage(operation, "missing-image", new Blob(["replacement"])))
+      .rejects.toMatchObject({ code: "IMAGE_NOT_FOUND" });
+    expect((await getActiveDraft())?.draft).toEqual(draft);
   });
 
   it("再開前の世代から画像を追加できない", async () => {

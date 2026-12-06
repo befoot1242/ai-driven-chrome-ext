@@ -1,6 +1,6 @@
 // @trace DD-task-002 DD-task-001 DD-communication-001 DD-capture-001
 import { defineComponent, h, nextTick, onMounted, onUnmounted, ref, type PropType } from "vue";
-import { addDraftImage, getActiveDraft } from "../background/task-repository";
+import { addDraftImage, getActiveDraft, replaceDraftImage } from "../background/task-repository";
 import { getActiveCaptureTab, openCaptureTab } from "../shared/chrome/capture";
 import { getDomainKeyFromHostname } from "../shared/domain";
 import type { DraftFields } from "../shared/task-types";
@@ -32,6 +32,7 @@ export const TaskEditor = defineComponent({
     const working = ref(false);
     const capturing = ref(false);
     const captureTabMatches = ref(false);
+    const replacementImageId = ref<string | null>(null);
     const saveStatus = ref<"saved" | "saving" | "failed">("saved");
     const error = ref("");
     const errors = ref<TaskFormErrors>({});
@@ -143,6 +144,7 @@ export const TaskEditor = defineComponent({
 
     function removeImage(id: string): void {
       images.value = images.value.filter((image) => image.id !== id);
+      if (replacementImageId.value === id) replacementImageId.value = null;
       scheduleSave();
     }
 
@@ -224,11 +226,17 @@ export const TaskEditor = defineComponent({
         if (!await verifyCaptureTarget(props.active.operation, captureTabId)) {
           throw new PopupOperationError("CAPTURE_TARGET_CHANGED");
         }
-        const saved = await addDraftImage(props.active.operation, image);
+        const replacingImageId = props.active.draft.kind === "edit" ? replacementImageId.value : null;
+        const saved = replacingImageId
+          ? await replaceDraftImage(props.active.operation, replacingImageId, image)
+          : await addDraftImage(props.active.operation, image);
         if (disposed) return;
         const url = URL.createObjectURL(saved.data);
         objectUrls.push(url);
-        images.value = [...images.value, { id: saved.id, url }];
+        images.value = replacingImageId
+          ? images.value.map((item) => item.id === replacingImageId ? { id: saved.id, url } : item)
+          : [...images.value, { id: saved.id, url }];
+        replacementImageId.value = null;
         scheduleSave();
       } catch (cause) {
         if (disposed) return;
@@ -352,6 +360,15 @@ export const TaskEditor = defineComponent({
             h("a", { href: image.url, target: "_blank", rel: "noopener" }, [
               h("img", { src: image.url, alt: `画像${index + 1}`, class: "thumbnail" }),
             ]),
+            props.active.draft.kind === "edit" ? h("button", {
+              type: "button",
+              disabled: working.value || capturing.value || !captureTabMatches.value,
+              "aria-pressed": replacementImageId.value === image.id,
+              "data-testid": `replace-image-${index}`,
+              onClick: () => {
+                replacementImageId.value = replacementImageId.value === image.id ? null : image.id;
+              },
+            }, replacementImageId.value === image.id ? "差し替え対象を解除" : "この画像を差し替える") : null,
             h("button", {
               type: "button", disabled: working.value || capturing.value, "data-testid": `remove-image-${index}`,
               onClick: () => removeImage(image.id),
@@ -366,7 +383,9 @@ export const TaskEditor = defineComponent({
               type: "button", disabled: working.value || capturing.value,
               "data-testid": "capture-visible", onClick: captureVisible,
             }, capturing.value ? "撮影中"
-              : captureTabMatches.value ? "表示範囲を撮影" : "撮影対象ページを開く"),
+              : captureTabMatches.value
+                ? replacementImageId.value ? "表示範囲で画像を差し替え" : "表示範囲を撮影"
+                : "撮影対象ページを開く"),
           h("button", { type: "button", disabled: working.value || capturing.value, "data-testid": "edit-save", onClick: save }, "保存"),
           h("button", { type: "button", disabled: working.value || capturing.value, "data-testid": "edit-cancel", onClick: cancel }, "取消"),
         ]),

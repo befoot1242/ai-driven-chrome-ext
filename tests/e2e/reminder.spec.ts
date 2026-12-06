@@ -103,6 +103,92 @@ async function waitForReminderPage(context: BrowserContext): Promise<Page> {
 }
 
 test.describe("TS-003 リマインド画面", () => {
+  test("画面作成後の対応保存前に Worker が停止しても次の遷移で既存画面に復旧する", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let setup: Page | undefined;
+    let source: Page | undefined;
+    let observer: Page | undefined;
+    try {
+      setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      setup = undefined;
+
+      observer = await extensionContext.newPage();
+      await observer.goto(`chrome-extension://${extensionId}/options/index.html`);
+      const worker = extensionContext.serviceWorkers()[0];
+      if (!worker) throw new Error("Service Worker が見つかりません。");
+      await worker.evaluate(() => {
+        const originalCreate = chrome.windows.create.bind(chrome.windows);
+        Object.defineProperty(chrome.windows, "create", {
+          configurable: true,
+          value: async (options: chrome.windows.CreateData) => {
+            const created = await originalCreate(options);
+            await chrome.storage.session.set({ "test-created-window-id": created.id });
+            return new Promise<chrome.windows.Window>(() => undefined);
+          },
+        });
+      });
+
+      source = await extensionContext.newPage();
+      await source.goto(`${origin}/before-worker-stop`);
+      const reminder = await waitForReminderPage(extensionContext);
+      const sourceTabId = await observer.evaluate(async (pageOrigin) => {
+        const tabs = await chrome.tabs.query({});
+        return tabs.find((tab) => tab.url?.startsWith(pageOrigin))?.id ?? null;
+      }, origin);
+      if (typeof sourceTabId !== "number") throw new Error("元タブを取得できません。");
+      await expect.poll(() => observer!.evaluate(async () =>
+        (await chrome.storage.session.get("test-created-window-id"))["test-created-window-id"],
+      )).toEqual(expect.any(Number));
+      await expect.poll(() => observer!.evaluate(async (tabId) => {
+        const key = `reminder-session:${tabId}`;
+        return (await chrome.storage.session.get(key))[key];
+      }, sourceTabId)).toMatchObject({
+        windowId: null,
+        pendingGeneration: 1,
+        pendingToken: expect.any(String),
+      });
+
+      const browser = extensionContext.browser();
+      if (!browser) throw new Error("試験用ブラウザーが見つかりません。");
+      const debuggerSession = await browser.newBrowserCDPSession();
+      try {
+        const targets = await debuggerSession.send("Target.getTargets");
+        const workerTarget = targets.targetInfos.find((target) =>
+          target.type === "service_worker" && target.url.startsWith(`chrome-extension://${extensionId}/`),
+        );
+        if (!workerTarget) throw new Error("Service Worker のターゲットが見つかりません。");
+        await debuggerSession.send("Target.closeTarget", { targetId: workerTarget.targetId });
+      } finally {
+        await debuggerSession.detach();
+      }
+
+      await source.goto(`${origin}/after-worker-stop`);
+      await expect.poll(() => observer!.evaluate(async (tabId) => {
+        const key = `reminder-session:${tabId}`;
+        return (await chrome.storage.session.get(key))[key];
+      }, sourceTabId)).toMatchObject({
+        lastUrl: `${origin}/after-worker-stop`,
+        generation: 2,
+        windowId: expect.any(Number),
+        pendingToken: null,
+        pendingGeneration: null,
+      });
+      await expect.poll(() =>
+        extensionContext.pages().filter((page) => page.url().includes("/reminder/index.html")).length,
+      ).toBe(1);
+      await expect(reminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+    } finally {
+      if (source && !source.isClosed()) await source.close();
+      if (setup && !setup.isClosed()) await setup.close();
+      if (observer && !observer.isClosed()) await observer.close();
+      await stopTestServer(server);
+    }
+  });
+
   test("画面作成前の Worker 停止後、次の遷移で古い保留を解消して作成する", async ({
     extensionContext, extensionId,
   }) => {

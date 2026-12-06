@@ -3,12 +3,15 @@ import { defineComponent, h, nextTick, onMounted, onUnmounted, ref, type PropTyp
 import { addDraftImage, getActiveDraft, replaceDraftImage } from "../background/task-repository";
 import { getActiveCaptureTab, openCaptureTab } from "../shared/chrome/capture";
 import { getDomainKeyFromHostname } from "../shared/domain";
+import { createPageCapturePlan, pixelRegionsMatch } from "../shared/capture-stitch";
+import type { CapturePageGeometry, CapturePageResponse } from "../shared/capture-page-types";
 import type { DraftFields } from "../shared/task-types";
 import { validateTaskForm, type TaskFormErrors } from "../shared/task-validation";
 import {
   operationErrorMessage,
   PopupOperationError,
   request,
+  controlCapturePage,
   requestCaptureStream,
   verifyCaptureTarget,
   type ActiveDraftView,
@@ -18,6 +21,15 @@ interface ImageView {
   id: string;
   url: string;
 }
+
+type CaptureScope = "visible" | "loaded-page";
+
+interface CapturedPageFrame {
+  point: { x: number; y: number };
+  pixels: ImageData;
+}
+
+const MAX_STITCHED_PIXELS = 20_000_000;
 
 export const TaskEditor = defineComponent({
   props: {
@@ -31,6 +43,7 @@ export const TaskEditor = defineComponent({
     const ready = ref(false);
     const working = ref(false);
     const capturing = ref(false);
+    const captureScope = ref<CaptureScope>("visible");
     const captureTabMatches = ref(false);
     const replacementImageId = ref<string | null>(null);
     const saveStatus = ref<"saved" | "saving" | "failed">("saved");
@@ -148,6 +161,218 @@ export const TaskEditor = defineComponent({
       scheduleSave();
     }
 
+    function readCaptureResponse(response: CapturePageResponse, action: "begin"): CapturePageGeometry;
+    function readCaptureResponse(response: CapturePageResponse, action: "scroll"): { x: number; y: number };
+    function readCaptureResponse(
+      response: CapturePageResponse,
+      action: "end",
+    ): { restored: boolean; stable: boolean };
+    function readCaptureResponse(
+      response: CapturePageResponse,
+      action: "begin" | "scroll" | "end",
+    ): CapturePageGeometry | { x: number; y: number } | { restored: boolean; stable: boolean } {
+      if (!response.ok) {
+        throw new PopupOperationError(
+          response.code === "UNSUPPORTED_PAGE" ? "CAPTURE_PAGE_UNSUPPORTED" : "CAPTURE_PAGE_CHANGED",
+        );
+      }
+      if (response.action !== action) throw new PopupOperationError("COMMUNICATION_FAILED");
+      if (action === "begin" && response.action === "begin") return response.geometry;
+      if (action === "scroll" && response.action === "scroll") return { x: response.x, y: response.y };
+      if (action === "end" && response.action === "end") {
+        return { restored: response.restored, stable: response.stable };
+      }
+      throw new PopupOperationError("COMMUNICATION_FAILED");
+    }
+
+    async function readFramePixels(
+      video: HTMLVideoElement,
+      geometry: CapturePageGeometry,
+      scaleX: number,
+      scaleY: number,
+    ): Promise<ImageData> {
+      const frame = document.createElement("canvas");
+      frame.width = video.videoWidth;
+      frame.height = video.videoHeight;
+      const context = frame.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("CAPTURE_FRAME_UNAVAILABLE");
+      context.drawImage(video, 0, 0);
+      const width = Math.round(geometry.viewportWidth * scaleX);
+      const height = Math.round(geometry.viewportHeight * scaleY);
+      if (width < 1 || height < 1 || width > frame.width || height > frame.height) {
+        throw new Error("CAPTURE_FRAME_UNAVAILABLE");
+      }
+      return context.getImageData(0, 0, width, height);
+    }
+
+    function overlapsMatch(
+      previous: CapturedPageFrame,
+      current: CapturedPageFrame,
+      geometry: CapturePageGeometry,
+      scaleX: number,
+      scaleY: number,
+    ): boolean {
+      const left = Math.max(previous.point.x, current.point.x);
+      const top = Math.max(previous.point.y, current.point.y);
+      const right = Math.min(
+        previous.point.x + geometry.viewportWidth,
+        current.point.x + geometry.viewportWidth,
+      );
+      const bottom = Math.min(
+        previous.point.y + geometry.viewportHeight,
+        current.point.y + geometry.viewportHeight,
+      );
+      const width = Math.round(right * scaleX) - Math.round(left * scaleX);
+      const height = Math.round(bottom * scaleY) - Math.round(top * scaleY);
+      if (width < 1 || height < 1) return true;
+      return pixelRegionsMatch(
+        previous.pixels,
+        {
+          x: Math.round(left * scaleX) - Math.round(previous.point.x * scaleX),
+          y: Math.round(top * scaleY) - Math.round(previous.point.y * scaleY),
+          width,
+          height,
+        },
+        current.pixels,
+        {
+          x: Math.round(left * scaleX) - Math.round(current.point.x * scaleX),
+          y: Math.round(top * scaleY) - Math.round(current.point.y * scaleY),
+          width,
+          height,
+        },
+      );
+    }
+
+    async function waitForVideoFrame(video: HTMLVideoElement): Promise<void> {
+      await new Promise<void>((resolve, reject) => {
+        if (typeof video.requestVideoFrameCallback !== "function") {
+          reject(new Error("CAPTURE_FRAME_UNAVAILABLE"));
+          return;
+        }
+        video.requestVideoFrameCallback(() => resolve());
+      });
+    }
+
+    async function captureLoadedPage(
+      video: HTMLVideoElement,
+      operation: ActiveDraftView["operation"],
+      captureTabId: number | undefined,
+    ): Promise<Blob> {
+      const captureId = crypto.randomUUID();
+      const beginResponse = await controlCapturePage(operation, { action: "begin", captureId });
+      const geometry = readCaptureResponse(beginResponse, "begin");
+      let captureFailure: unknown;
+      let output: HTMLCanvasElement | null = null;
+      try {
+        const scaleX = video.videoWidth / geometry.layoutWidth;
+        const scaleY = video.videoHeight / geometry.layoutHeight;
+        const width = Math.round(geometry.documentWidth * scaleX);
+        const height = Math.round(geometry.documentHeight * scaleY);
+        if (
+          !Number.isFinite(scaleX) || !Number.isFinite(scaleY) ||
+          scaleX <= 0 || scaleY <= 0 || width < 1 || height < 1 ||
+          width > 32767 || height > 32767 || width * height > MAX_STITCHED_PIXELS
+        ) throw new PopupOperationError("CAPTURE_PAGE_TOO_LARGE");
+
+        const points = createPageCapturePlan(
+          geometry.documentWidth,
+          geometry.documentHeight,
+          geometry.viewportWidth,
+          geometry.viewportHeight,
+        );
+        const horizontalPositions = [...new Set(points.map((point) => point.x))];
+        const rowWidth = horizontalPositions.length;
+        output = document.createElement("canvas");
+        output.width = width;
+        output.height = height;
+        const outputContext = output.getContext("2d");
+        if (!outputContext) throw new Error("CAPTURE_FRAME_UNAVAILABLE");
+        let previousRow = new Map<number, CapturedPageFrame>();
+        let currentRow = new Map<number, CapturedPageFrame>();
+        let previousFrameWidth = video.videoWidth;
+        let previousFrameHeight = video.videoHeight;
+        for (const [index, point] of points.entries()) {
+          const columnIndex = index % rowWidth;
+          if (columnIndex === 0 && index > 0) {
+            previousRow = currentRow;
+            currentRow = new Map<number, CapturedPageFrame>();
+          }
+          const positionResponse = await controlCapturePage(operation, {
+            action: "scroll",
+            captureId,
+            x: point.x,
+            y: point.y,
+          });
+          const actual = readCaptureResponse(positionResponse, "scroll");
+          if (Math.abs(actual.x - point.x) > 1 || Math.abs(actual.y - point.y) > 1) {
+            throw new PopupOperationError("CAPTURE_PAGE_CHANGED");
+          }
+          if (!await verifyCaptureTarget(operation, captureTabId)) {
+            throw new PopupOperationError("CAPTURE_TARGET_CHANGED");
+          }
+          await waitForVideoFrame(video);
+          if (video.videoWidth !== previousFrameWidth || video.videoHeight !== previousFrameHeight) {
+            throw new PopupOperationError("CAPTURE_PAGE_CHANGED");
+          }
+          const pixels = await readFramePixels(video, geometry, scaleX, scaleY);
+          await waitForVideoFrame(video);
+          const stablePixels = await readFramePixels(video, geometry, scaleX, scaleY);
+          if (!pixelRegionsMatch(
+            pixels,
+            { x: 0, y: 0, width: pixels.width, height: pixels.height },
+            stablePixels,
+            { x: 0, y: 0, width: stablePixels.width, height: stablePixels.height },
+          )) throw new PopupOperationError("CAPTURE_PAGE_CHANGED");
+          if (!await verifyCaptureTarget(operation, captureTabId)) {
+            throw new PopupOperationError("CAPTURE_TARGET_CHANGED");
+          }
+          const frame = { point: { x: actual.x, y: actual.y }, pixels: stablePixels };
+          const previousHorizontal = currentRow.get(columnIndex - 1);
+          const previousVertical = previousRow.get(columnIndex);
+          if (
+            (previousHorizontal && !overlapsMatch(previousHorizontal, frame, geometry, scaleX, scaleY)) ||
+            (previousVertical && !overlapsMatch(previousVertical, frame, geometry, scaleX, scaleY))
+          ) throw new PopupOperationError("CAPTURE_PAGE_CHANGED");
+          currentRow.set(columnIndex, frame);
+          outputContext.putImageData(
+            stablePixels,
+            Math.round(actual.x * scaleX),
+            Math.round(actual.y * scaleY),
+          );
+          previousFrameWidth = video.videoWidth;
+          previousFrameHeight = video.videoHeight;
+        }
+        return await new Promise<Blob>((resolve, reject) => {
+          output?.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error("CAPTURE_FRAME_UNAVAILABLE"));
+          }, "image/png");
+        });
+      } catch (cause) {
+        captureFailure = cause;
+        throw cause;
+      } finally {
+        try {
+          const endResponse = await controlCapturePage(operation, { action: "end", captureId });
+          const result = readCaptureResponse(endResponse, "end");
+          if (!result.restored) throw new PopupOperationError("CAPTURE_RESTORE_FAILED");
+          if (!result.stable && !captureFailure) {
+            throw new PopupOperationError("CAPTURE_PAGE_CHANGED");
+          }
+        } catch (cause) {
+          if (captureFailure) throw new PopupOperationError("CAPTURE_AND_RESTORE_FAILED");
+          throw cause instanceof PopupOperationError
+            ? cause
+            : new PopupOperationError("CAPTURE_RESTORE_FAILED");
+        } finally {
+          if (output) {
+            output.width = 0;
+            output.height = 0;
+          }
+        }
+      }
+    }
+
     async function captureVisible(): Promise<void> {
       if (
         working.value || capturing.value || !ready.value
@@ -210,18 +435,23 @@ export const TaskEditor = defineComponent({
         if (video.videoWidth < 1 || video.videoHeight < 1) {
           throw new Error("CAPTURE_FRAME_UNAVAILABLE");
         }
-        const canvas = document.createElement("canvas");
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("CAPTURE_FRAME_UNAVAILABLE");
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const image = await new Promise<Blob>((resolve, reject) => {
-          canvas.toBlob((blob) => {
-            if (blob) resolve(blob);
-            else reject(new Error("CAPTURE_FRAME_UNAVAILABLE"));
-          }, "image/png");
-        });
+        const image = captureScope.value === "loaded-page"
+          ? await captureLoadedPage(video, props.active.operation, captureTabId)
+          : await new Promise<Blob>((resolve, reject) => {
+            const canvas = document.createElement("canvas");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const context = canvas.getContext("2d");
+            if (!context) {
+              reject(new Error("CAPTURE_FRAME_UNAVAILABLE"));
+              return;
+            }
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob((blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error("CAPTURE_FRAME_UNAVAILABLE"));
+            }, "image/png");
+          });
         if (disposed) return;
         if (!await verifyCaptureTarget(props.active.operation, captureTabId)) {
           throw new PopupOperationError("CAPTURE_TARGET_CHANGED");
@@ -356,6 +586,22 @@ export const TaskEditor = defineComponent({
             }),
           ]),
           h("p", `画像 ${images.value.length} / 10`),
+          h("label", [
+            "撮影範囲",
+            h("select", {
+              value: captureScope.value,
+              disabled: working.value || capturing.value,
+              "data-testid": "capture-scope",
+              onChange: (event: Event) => {
+                if (event.target instanceof HTMLSelectElement) {
+                  captureScope.value = event.target.value === "loaded-page" ? "loaded-page" : "visible";
+                }
+              },
+            }, [
+              h("option", { value: "visible" }, "表示範囲"),
+              h("option", { value: "loaded-page" }, "読み込み済みページ全体"),
+            ]),
+          ]),
           h("ul", images.value.map((image, index) => h("li", { key: image.id }, [
             h("a", { href: image.url, target: "_blank", rel: "noopener" }, [
               h("img", { src: image.url, alt: `画像${index + 1}`, class: "thumbnail" }),

@@ -323,6 +323,57 @@ test.describe("TS-003 リマインド画面", () => {
     }
   });
 
+  test("初回の History API 状態が不明な場合は基準 URL を保存し、次の遷移で再判定する", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let setup: Page | undefined;
+    let source: Page | undefined;
+    let observer: Page | undefined;
+    let reminder: Page | undefined;
+    try {
+      setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      source = await extensionContext.newPage();
+      await source.goto(`${origin}/first`);
+      const initialReminder = await waitForReminderPage(extensionContext);
+      await initialReminder.getByTestId("reminder-close").click();
+      await expect.poll(() => initialReminder.isClosed()).toBe(true);
+
+      observer = await extensionContext.newPage();
+      await observer.goto(`chrome-extension://${extensionId}/options/index.html`);
+      const sourceTabId = await observer.evaluate(async (pageOrigin) => {
+        const tabs = await chrome.tabs.query({});
+        return tabs.find((tab) => tab.url?.startsWith(pageOrigin))?.id ?? null;
+      }, origin);
+      if (typeof sourceTabId !== "number") throw new Error("元タブを取得できません。");
+      await observer.evaluate(async (tabId) => {
+        await chrome.storage.session.remove(`reminder-session:${tabId}`);
+      }, sourceTabId);
+
+      await source.evaluate(() => history.pushState({}, "", window.location.href));
+      await expect.poll(() => observer!.evaluate(async (tabId) => {
+        const key = `reminder-session:${tabId}`;
+        return (await chrome.storage.session.get(key))[key];
+      }, sourceTabId)).toMatchObject({ lastUrl: `${origin}/first` });
+      await expect.poll(() => observer!.evaluate(() => chrome.action.getBadgeText({}))).toBe("!");
+      await expect.poll(() => extensionContext.pages()
+        .filter((page) => page.url().includes("/reminder/index.html")).length).toBe(0);
+
+      await source.evaluate((url) => history.pushState({}, "", url), `${origin}/next`);
+      reminder = await waitForReminderPage(extensionContext);
+      await expect(reminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+      await expect.poll(() => observer!.evaluate(() => chrome.action.getBadgeText({}))).toBe("");
+    } finally {
+      if (source && !source.isClosed()) await source.close();
+      if (setup && !setup.isClosed()) await setup.close();
+      if (observer && !observer.isClosed()) await observer.close();
+      if (reminder && !reminder.isClosed()) await reminder.close();
+      await stopTestServer(server);
+    }
+  });
+
   test("リマインド画面から停止設定を保存して対象タスクを非表示にする", async ({
     extensionContext, extensionId,
   }) => {

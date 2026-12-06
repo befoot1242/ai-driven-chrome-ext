@@ -14,6 +14,7 @@ export type MessageKind =
   | "COMMIT_DRAFT"
   | "CAPTURE_REQUEST"
   | "CAPTURE_RESULT"
+  | "CAPTURE_PAGE"
   | "CAPTURE_SCROLL"
   | "NAVIGATION_CHANGED"
   | "REMINDER_LOAD"

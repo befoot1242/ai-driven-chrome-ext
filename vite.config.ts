@@ -13,6 +13,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         background: resolve(__dirname, 'src/background/service-worker.ts'),
+        capturePage: resolve(__dirname, 'src/content/capture-page.ts'),
         popup: resolve(__dirname, 'src/popup/index.html'),
         registration: resolve(__dirname, 'src/registration/index.html'),
         reminder: resolve(__dirname, 'src/reminder/index.html'),

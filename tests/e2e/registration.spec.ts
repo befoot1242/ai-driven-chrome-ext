@@ -8,7 +8,11 @@ test.describe("TS-001 登録画面起動の補助確認", () => {
   test("対象ページの登録と、進行中の別登録の拒否を確認する", async ({ extensionContext, extensionId }) => {
     const server = createServer((_request, response) => {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      response.end("<!doctype html><title>登録試験</title><p>試験ページ</p>");
+      response.end([
+        "<!doctype html><title>登録試験</title>",
+        "<style>html,body{margin:0}main{height:2400px;background:linear-gradient(#123456,#abcdef)}</style>",
+        "<main>試験ページ</main>",
+      ].join(""));
     });
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
@@ -71,8 +75,110 @@ test.describe("TS-001 登録画面起動の補助確認", () => {
       await expect(registration).toHaveURL(/registration\/index\.html/);
       await expect(registration.getByTestId("edit-url")).toHaveValue(`${origin}/first?test=1`);
       await expect(registration.getByTestId("edit-url")).toBeDisabled();
+      await expect(registration.getByTestId("capture-scope")).toHaveValue("visible");
+      await registration.getByTestId("capture-scope").selectOption("loaded-page");
+      await expect(registration.getByTestId("capture-scope")).toHaveValue("loaded-page");
+      await registration.getByTestId("capture-scope").selectOption("visible");
       const operationId = new URL(registration.url()).searchParams.get("operation");
       if (!operationId) throw new Error("登録操作のIDを取得できません。");
+      const activeOperation = await registration.evaluate(async () => {
+        const response: unknown = await chrome.runtime.sendMessage({
+          version: 1, requestId: crypto.randomUUID(), kind: "GET_ACTIVE_DRAFT", payload: null,
+        });
+        if (typeof response !== "object" || response === null || !("payload" in response) ||
+          typeof response.payload !== "object" || response.payload === null ||
+          !("active" in response.payload) || typeof response.payload.active !== "object" ||
+          response.payload.active === null || !("operation" in response.payload.active) ||
+          typeof response.payload.active.operation !== "object" ||
+          response.payload.active.operation === null ||
+          !("id" in response.payload.active.operation) ||
+          !("generation" in response.payload.active.operation)) {
+          throw new Error("登録操作を取得できません。");
+        }
+        return {
+          id: response.payload.active.operation.id,
+          generation: response.payload.active.operation.generation,
+        };
+      });
+      if (activeOperation.id !== operationId || typeof activeOperation.generation !== "number") {
+        throw new Error("登録操作のIDまたは世代が一致しません。");
+      }
+      async function sendCapturePageCommand(
+        command: { action: "begin" | "end"; captureId: string } |
+          { action: "scroll"; captureId: string; x: number; y: number },
+      ): Promise<unknown> {
+        return registration.evaluate(async ({ operation, captureCommand }) =>
+          chrome.runtime.sendMessage({
+            version: 1,
+            requestId: crypto.randomUUID(),
+            kind: "CAPTURE_PAGE",
+            payload: { operation, command: captureCommand },
+          }), {
+          operation: activeOperation,
+          captureCommand: command,
+        });
+      }
+      const captureId = crypto.randomUUID();
+      await page.bringToFront();
+      const captureStart = await sendCapturePageCommand({ action: "begin", captureId });
+      expect(captureStart).toMatchObject({
+        ok: true,
+        payload: {
+          ok: true,
+          action: "begin",
+          captureId,
+          geometry: { documentHeight: expect.any(Number), viewportHeight: expect.any(Number) },
+        },
+      });
+      const captureMove = await sendCapturePageCommand({ action: "scroll", captureId, x: 0, y: 600 });
+      expect(captureMove).toMatchObject({
+        ok: true,
+        payload: { ok: true, action: "scroll", captureId, x: 0, y: 600 },
+      });
+      const captureEnd = await sendCapturePageCommand({ action: "end", captureId });
+      expect(captureEnd).toMatchObject({
+        ok: true,
+        payload: { ok: true, action: "end", captureId, restored: true, stable: true },
+      });
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      const mutationCaptureId = crypto.randomUUID();
+      const mutationStart = await sendCapturePageCommand({
+        action: "begin", captureId: mutationCaptureId,
+      });
+      expect(mutationStart).toMatchObject({
+        ok: true, payload: { ok: true, action: "begin", captureId: mutationCaptureId },
+      });
+      await page.evaluate(() => {
+        const content = document.createElement("p");
+        content.textContent = "changed while capturing";
+        document.querySelector("main")?.append(content);
+      });
+      const mutationMove = await sendCapturePageCommand({
+        action: "scroll", captureId: mutationCaptureId, x: 0, y: 600,
+      });
+      expect(mutationMove).toMatchObject({
+        ok: true, payload: { ok: false, code: "PAGE_CHANGED" },
+      });
+      const mutationEnd = await sendCapturePageCommand({
+        action: "end", captureId: mutationCaptureId,
+      });
+      expect(mutationEnd).toMatchObject({
+        ok: true,
+        payload: { ok: true, action: "end", captureId: mutationCaptureId, restored: true, stable: false },
+      });
+      await page.evaluate(() => {
+        const fixed = document.createElement("div");
+        fixed.style.position = "fixed";
+        fixed.textContent = "fixed content";
+        document.body.append(fixed);
+      });
+      const unsupportedCapture = await sendCapturePageCommand({
+        action: "begin", captureId: crypto.randomUUID(),
+      });
+      expect(unsupportedCapture).toMatchObject({
+        ok: true,
+        payload: { ok: false, code: "UNSUPPORTED_PAGE" },
+      });
       const captureTarget = await worker.evaluate(async (id) => {
         const key = `capture-target:${id}`;
         return (await chrome.storage.session.get(key))[key];

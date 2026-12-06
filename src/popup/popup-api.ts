@@ -1,5 +1,6 @@
 // @trace DD-communication-001 DD-task-002 DD-capture-001
 import { sendRuntimeMessage } from "../shared/chrome/runtime-message";
+import type { CapturePageCommand, CapturePageResponse } from "../shared/capture-page-types";
 import type { DomainSuppressionRecord, DraftFields, OperationRef, TaskRecord } from "../shared/task-types";
 
 export interface ActiveDraftView {
@@ -87,6 +88,48 @@ export async function verifyCaptureTarget(operation: OperationRef, captureTabId?
   return payload.valid;
 }
 
+export async function controlCapturePage(
+  operation: OperationRef,
+  command: CapturePageCommand,
+): Promise<CapturePageResponse> {
+  const response = await request("CAPTURE_PAGE", { operation, command });
+  if (!isRecord(response) || typeof response.ok !== "boolean") {
+    throw new PopupOperationError("COMMUNICATION_FAILED");
+  }
+  if (!response.ok) {
+    if (response.code === "UNSUPPORTED_PAGE") {
+      throw new PopupOperationError("CAPTURE_PAGE_UNSUPPORTED");
+    }
+    if (response.code === "PAGE_CHANGED") {
+      throw new PopupOperationError("CAPTURE_PAGE_CHANGED");
+    }
+    throw new PopupOperationError("COMMUNICATION_FAILED");
+  }
+  if (
+    command.action === "begin" && response.action === "begin" &&
+    response.captureId === command.captureId && isRecord(response.geometry) &&
+    typeof response.geometry.documentWidth === "number" &&
+    typeof response.geometry.documentHeight === "number" &&
+    typeof response.geometry.viewportWidth === "number" &&
+    typeof response.geometry.viewportHeight === "number" &&
+    typeof response.geometry.layoutWidth === "number" &&
+    typeof response.geometry.layoutHeight === "number" &&
+    typeof response.geometry.devicePixelRatio === "number" &&
+    typeof response.geometry.x === "number" && typeof response.geometry.y === "number"
+  ) return response as CapturePageResponse;
+  if (
+    command.action === "scroll" && response.action === "scroll" &&
+    response.captureId === command.captureId &&
+    typeof response.x === "number" && typeof response.y === "number"
+  ) return response as CapturePageResponse;
+  if (
+    command.action === "end" && response.action === "end" &&
+    response.captureId === command.captureId && typeof response.restored === "boolean" &&
+    typeof response.stable === "boolean"
+  ) return response as CapturePageResponse;
+  throw new PopupOperationError("COMMUNICATION_FAILED");
+}
+
 export async function queryActiveDraft(): Promise<ActiveDraftView | null> {
   const payload = await request("GET_ACTIVE_DRAFT", null);
   if (!isRecord(payload) || !("active" in payload)) throw new PopupOperationError("COMMUNICATION_FAILED");
@@ -163,6 +206,16 @@ export function operationErrorMessage(error: unknown): string {
       return "撮影対象のタブまたはページが変わりました。対象ページからやり直してください。";
     case "CAPTURE_FAILED":
       return "対象ページの画面を取得できませんでした。対象ページで拡張機能を操作してから再試行してください。";
+    case "CAPTURE_PAGE_UNSUPPORTED":
+      return "ページ全体の撮影はこのページの状態を安全に確認できないため中止しました。表示範囲の撮影をお試しください。";
+    case "CAPTURE_PAGE_CHANGED":
+      return "撮影中にページの内容または位置が変化したため中止しました。元の位置を確認してください。";
+    case "CAPTURE_PAGE_TOO_LARGE":
+      return "ページ全体が大きすぎるため画像化できません。表示範囲の撮影をお試しください。";
+    case "CAPTURE_RESTORE_FAILED":
+      return "撮影後に元のスクロール位置へ戻せませんでした。取得画像は追加していません。";
+    case "CAPTURE_AND_RESTORE_FAILED":
+      return "撮影に失敗し、元のスクロール位置にも戻せませんでした。ページの状態を確認してください。";
     case "CAPTURE_TARGET_MISSING":
       return "タスクのページを開いてから拡張機能を操作してください。";
     case "DRAFT_SAVE_FAILED":

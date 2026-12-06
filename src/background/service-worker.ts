@@ -15,6 +15,7 @@ import {
 } from "../shared/chrome/capture";
 import { getDomainKeyFromHostname } from "../shared/domain";
 import { sameDomainKey } from "../shared/domain-types";
+import type { CapturePageCommand } from "../shared/capture-page-types";
 import type { DraftFields, OperationRef } from "../shared/task-types";
 import { isExtensionPageSender, isPopupSender, rejectUnavailableRequest } from "./message-router";
 import { beginRegistration } from "./registration-controller";
@@ -43,7 +44,8 @@ class InvalidRequestError extends Error {}
 class CaptureRequestError extends Error {
   constructor(public readonly code:
     "CAPTURE_NOT_AVAILABLE" | "CAPTURE_TARGET_CHANGED" | "CAPTURE_TARGET_MISSING" |
-    "CAPTURE_TARGET_INVALID" | "CAPTURE_FAILED") {
+    "CAPTURE_TARGET_INVALID" | "CAPTURE_FAILED" | "CAPTURE_PAGE_UNSUPPORTED" |
+    "CAPTURE_PAGE_CHANGED") {
     super(code);
   }
 }
@@ -76,6 +78,21 @@ function readTaskTarget(value: unknown): { id: string; expectedRevision: number 
     value.expectedRevision < 1
   ) throw new InvalidRequestError();
   return { id: value.id, expectedRevision: value.expectedRevision };
+}
+
+function readCapturePageCommand(value: unknown): CapturePageCommand {
+  if (
+    !isRecord(value) || typeof value.captureId !== "string" || !value.captureId ||
+    (value.action !== "begin" && value.action !== "scroll" && value.action !== "end")
+  ) throw new InvalidRequestError();
+  if (value.action === "scroll") {
+    if (
+      typeof value.x !== "number" || !Number.isSafeInteger(value.x) ||
+      typeof value.y !== "number" || !Number.isSafeInteger(value.y)
+    ) throw new InvalidRequestError();
+    return { action: "scroll", captureId: value.captureId, x: value.x, y: value.y };
+  }
+  return { action: value.action, captureId: value.captureId };
 }
 
 function isCaptureTarget(value: unknown): value is CaptureTarget {
@@ -140,6 +157,30 @@ async function handlePopupRequest(kind: string, payload: unknown, popupAllowed: 
       return null;
     }
     throw new InvalidRequestError();
+  }
+  if (kind === "CAPTURE_PAGE") {
+    if (!isRecord(payload)) throw new InvalidRequestError();
+    const operation = readOperation(payload.operation);
+    const active = await getActiveDraft();
+    if (
+      !active || active.operation.id !== operation.id ||
+      active.operation.generation !== operation.generation
+    ) throw new TaskRepositoryError("STALE_OPERATION");
+    const targetValue = await readCaptureTarget(operation.id);
+    if (!isCaptureTarget(targetValue)) throw new CaptureRequestError("CAPTURE_NOT_AVAILABLE");
+    if (!await isCaptureTargetCurrent(targetValue)) {
+      throw new CaptureRequestError("CAPTURE_TARGET_CHANGED");
+    }
+    const command = readCapturePageCommand(payload.command);
+    try {
+      return await chrome.tabs.sendMessage(
+        targetValue.tabId,
+        { kind: "CAPTURE_PAGE", ...command },
+        { documentId: targetValue.documentId },
+      );
+    } catch {
+      throw new CaptureRequestError("CAPTURE_TARGET_CHANGED");
+    }
   }
   if (kind === "CAPTURE_REQUEST" || kind === "CAPTURE_RESULT") {
     if (!isRecord(payload)) throw new InvalidRequestError();
@@ -241,10 +282,11 @@ async function removeCaptureTargetAfterCompletion(operationId: string): Promise<
 const POPUP_OPERATIONS = new Set([
   "TASK_QUERY", "TASK_SAVE", "TASK_DELETE", "SUPPRESSION_UPDATE", "START_DRAFT", "GET_ACTIVE_DRAFT",
   "SAVE_DRAFT", "RESUME_DRAFT", "DISCARD_DRAFT", "COMMIT_DRAFT", "CAPTURE_REQUEST", "CAPTURE_RESULT",
+  "CAPTURE_PAGE",
 ]);
 const REGISTRATION_OPERATIONS = new Set([
   "GET_ACTIVE_DRAFT", "SAVE_DRAFT", "RESUME_DRAFT", "DISCARD_DRAFT", "COMMIT_DRAFT",
-  "CAPTURE_REQUEST", "CAPTURE_RESULT",
+  "CAPTURE_REQUEST", "CAPTURE_RESULT", "CAPTURE_PAGE",
 ]);
 const REMINDER_OPERATIONS = new Set([
   "REMINDER_LOAD", "REMINDER_CLOSE", "REMINDER_SUPPRESSION_UPDATE",

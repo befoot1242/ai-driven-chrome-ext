@@ -103,6 +103,66 @@ async function waitForReminderPage(context: BrowserContext): Promise<Page> {
 }
 
 test.describe("TS-003 リマインド画面", () => {
+  test("Service Worker 停止後の遷移で既存画面に再接続し、重複作成しない", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let setup: Page | undefined;
+    let source: Page | undefined;
+    let observer: Page | undefined;
+    try {
+      setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      source = await extensionContext.newPage();
+      await source.goto(`${origin}/before-worker-stop`);
+      const reminder = await waitForReminderPage(extensionContext);
+      await expect(reminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+      const browser = extensionContext.browser();
+      if (!browser) throw new Error("試験用ブラウザーが見つかりません。");
+      const worker = extensionContext.serviceWorkers()[0];
+      if (!worker) throw new Error("Service Worker が見つかりません。");
+      const sourceTabId = await worker.evaluate(async (pageOrigin) => {
+        const tabs = await chrome.tabs.query({});
+        return tabs.find((tab) => tab.url?.startsWith(pageOrigin))?.id ?? null;
+      }, origin);
+      if (typeof sourceTabId !== "number") throw new Error("元タブを取得できません。");
+      const debuggerSession = await browser.newBrowserCDPSession();
+      try {
+        const targets = await debuggerSession.send("Target.getTargets");
+        const workerTarget = targets.targetInfos.find((target) =>
+          target.type === "service_worker" && target.url.startsWith(`chrome-extension://${extensionId}/`),
+        );
+        if (!workerTarget) throw new Error("Service Worker のターゲットが見つかりません。");
+        await debuggerSession.send("Target.closeTarget", { targetId: workerTarget.targetId });
+      } finally {
+        await debuggerSession.detach();
+      }
+      await source.goto(`${origin}/after-worker-stop`);
+      const sessionPage = await extensionContext.newPage();
+      observer = sessionPage;
+      await sessionPage.goto(`chrome-extension://${extensionId}/options/index.html`);
+      await expect.poll(() => sessionPage.evaluate(async (tabId) => {
+        const key = `reminder-session:${tabId}`;
+        return (await chrome.storage.session.get(key))[key];
+      }, sourceTabId)).toMatchObject({
+        generation: 2,
+        lastUrl: `${origin}/after-worker-stop`,
+      });
+
+      await expect.poll(() =>
+        extensionContext.pages().filter((page) => page.url().includes("/reminder/index.html")).length,
+      ).toBe(1);
+      const resumedReminder = await waitForReminderPage(extensionContext);
+      await expect(resumedReminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+    } finally {
+      if (source && !source.isClosed()) await source.close();
+      if (setup && !setup.isClosed()) await setup.close();
+      if (observer && !observer.isClosed()) await observer.close();
+      await stopTestServer(server);
+    }
+  });
+
   test("対象ページで表示し、閉じた後は次の遷移で再表示する", async ({
     extensionContext, extensionId,
   }) => {

@@ -1,5 +1,15 @@
 // @trace DD-reminder-001 DD-communication-001
 
+export class ReminderWindowCreationError extends Error {
+  constructor(
+    public readonly windowMayExist: boolean,
+    public readonly originalError: unknown,
+  ) {
+    super("REMINDER_WINDOW_CREATE_FAILED");
+    this.name = "ReminderWindowCreationError";
+  }
+}
+
 export function registerNavigationListeners(handlers: {
   completed(details: chrome.webNavigation.WebNavigationFramedCallbackDetails): void;
   history(details: chrome.webNavigation.WebNavigationTransitionCallbackDetails): void;
@@ -72,18 +82,34 @@ export async function createReminderWindow(
     generation: String(generation),
     token,
   });
-  const window = await chrome.windows.create({
-    url: `reminder/index.html?${query.toString()}`,
-    type: "popup",
-    width: 560,
-    height: 720,
-    focused: true,
-  });
-  if (!window || typeof window.id !== "number") throw new Error("REMINDER_WINDOW_CREATE_FAILED");
-  const tabs = await chrome.tabs.query({ windowId: window.id });
-  const reminderTabId = tabs.find((tab) => typeof tab.id === "number")?.id;
-  if (typeof reminderTabId !== "number") throw new Error("REMINDER_TAB_CREATE_FAILED");
-  return { windowId: window.id, reminderTabId };
+  let window: chrome.windows.Window | undefined;
+  try {
+    window = await chrome.windows.create({
+      url: `reminder/index.html?${query.toString()}`,
+      type: "popup",
+      width: 560,
+      height: 720,
+      focused: true,
+    });
+  } catch (error) {
+    throw new ReminderWindowCreationError(false, error);
+  }
+  if (!window || typeof window.id !== "number") {
+    throw new ReminderWindowCreationError(true, new Error("REMINDER_WINDOW_ID_MISSING"));
+  }
+  try {
+    const tabs = await chrome.tabs.query({ windowId: window.id });
+    const reminderTabId = tabs.find((tab) => typeof tab.id === "number")?.id;
+    if (typeof reminderTabId !== "number") throw new Error("REMINDER_TAB_CREATE_FAILED");
+    return { windowId: window.id, reminderTabId };
+  } catch (error) {
+    try {
+      await closeWindow(window.id);
+    } catch (closeError) {
+      throw new ReminderWindowCreationError(true, closeError);
+    }
+    throw new ReminderWindowCreationError(false, error);
+  }
 }
 
 export async function listWindows(): Promise<chrome.windows.Window[]> {

@@ -103,6 +103,129 @@ async function waitForReminderPage(context: BrowserContext): Promise<Page> {
 }
 
 test.describe("TS-003 リマインド画面", () => {
+  test("画面作成前の Worker 停止後、次の遷移で古い保留を解消して作成する", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let setup: Page | undefined;
+    let source: Page | undefined;
+    let observer: Page | undefined;
+    try {
+      setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      setup = undefined;
+
+      const worker = extensionContext.serviceWorkers()[0];
+      if (!worker) throw new Error("Service Worker が見つかりません。");
+      await worker.evaluate(() => {
+        Object.defineProperty(chrome.windows, "create", {
+          configurable: true,
+          value: async () => new Promise<chrome.windows.Window>(() => undefined),
+        });
+      });
+
+      source = await extensionContext.newPage();
+      await source.goto(`${origin}/before-create`);
+      observer = await extensionContext.newPage();
+      await observer.goto(`chrome-extension://${extensionId}/options/index.html`);
+      const sourceTabId = await observer.evaluate(async (pageOrigin) => {
+        const tabs = await chrome.tabs.query({});
+        return tabs.find((tab) => tab.url?.startsWith(pageOrigin))?.id ?? null;
+      }, origin);
+      if (typeof sourceTabId !== "number") throw new Error("元タブを取得できません。");
+      await expect.poll(() => observer!.evaluate(async (tabId) => {
+        const key = `reminder-session:${tabId}`;
+        return (await chrome.storage.session.get(key))[key];
+      }, sourceTabId)).toMatchObject({ pendingGeneration: 1 });
+
+      const browser = extensionContext.browser();
+      if (!browser) throw new Error("試験用ブラウザーが見つかりません。");
+      const debuggerSession = await browser.newBrowserCDPSession();
+      try {
+        const targets = await debuggerSession.send("Target.getTargets");
+        const workerTarget = targets.targetInfos.find((target) =>
+          target.type === "service_worker" && target.url.startsWith(`chrome-extension://${extensionId}/`),
+        );
+        if (!workerTarget) throw new Error("Service Worker のターゲットが見つかりません。");
+        await debuggerSession.send("Target.closeTarget", { targetId: workerTarget.targetId });
+      } finally {
+        await debuggerSession.detach();
+      }
+
+      await source.goto(`${origin}/after-create-recovery`);
+      const reminder = await waitForReminderPage(extensionContext);
+      await expect(reminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+      await expect.poll(() =>
+        extensionContext.pages().filter((page) => page.url().includes("/reminder/index.html")).length,
+      ).toBe(1);
+    } finally {
+      if (source && !source.isClosed()) await source.close();
+      if (setup && !setup.isClosed()) await setup.close();
+      if (observer && !observer.isClosed()) await observer.close();
+      await stopTestServer(server);
+    }
+  });
+
+  test("画面作成 API の失敗後、次の遷移で再試行する", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let setup: Page | undefined;
+    let source: Page | undefined;
+    let observer: Page | undefined;
+    try {
+      setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      setup = undefined;
+
+      const worker = extensionContext.serviceWorkers()[0];
+      if (!worker) throw new Error("Service Worker が見つかりません。");
+      await worker.evaluate(() => {
+        const originalCreate = chrome.windows.create.bind(chrome.windows);
+        let shouldFail = true;
+        Object.defineProperty(chrome.windows, "create", {
+          configurable: true,
+          value: async (options: chrome.windows.CreateData) => {
+            if (shouldFail) {
+              shouldFail = false;
+              throw new Error("TEST_WINDOW_CREATE_FAILED");
+            }
+            return originalCreate(options);
+          },
+        });
+      });
+
+      source = await extensionContext.newPage();
+      await source.goto(`${origin}/failed-create`);
+      const sourceTabId = await worker.evaluate(async (pageOrigin) => {
+        const tabs = await chrome.tabs.query({});
+        return tabs.find((tab) => tab.url?.startsWith(pageOrigin))?.id ?? null;
+      }, origin);
+      if (typeof sourceTabId !== "number") throw new Error("元タブを取得できません。");
+
+      observer = await extensionContext.newPage();
+      await observer.goto(`chrome-extension://${extensionId}/options/index.html`);
+      await expect.poll(() => observer!.evaluate(async (tabId) => {
+        const key = `reminder-session:${tabId}`;
+        return (await chrome.storage.session.get(key))[key];
+      }, sourceTabId)).toMatchObject({
+        pendingToken: null,
+        pendingGeneration: null,
+      });
+
+      await source.goto(`${origin}/retry-after-failure`);
+      const reminder = await waitForReminderPage(extensionContext);
+      await expect(reminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+    } finally {
+      if (source && !source.isClosed()) await source.close();
+      if (setup && !setup.isClosed()) await setup.close();
+      if (observer && !observer.isClosed()) await observer.close();
+      await stopTestServer(server);
+    }
+  });
+
   test("Service Worker 停止後の遷移で既存画面に再接続し、重複作成しない", async ({
     extensionContext, extensionId,
   }) => {

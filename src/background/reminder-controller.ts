@@ -11,6 +11,7 @@ import {
   listReminderContexts,
   readAllSessionValues,
   readSessionValue,
+  ReminderWindowCreationError,
   registerNavigationListeners,
   registerStartupListener,
   registerTabRemovedListener,
@@ -423,7 +424,26 @@ async function openOrFocusReminder(session: ReminderSession): Promise<void> {
     pendingGeneration: session.generation,
   };
   await writeSession(pending);
-  const created = await createReminderWindow(pending.tabId, pending.generation, token);
+  let created: { windowId: number; reminderTabId: number };
+  try {
+    created = await createReminderWindow(pending.tabId, pending.generation, token);
+  } catch (error) {
+    if (error instanceof ReminderWindowCreationError && !error.windowMayExist) {
+      const current = await readSession(pending.tabId);
+      if (
+        current?.pendingToken === token &&
+        current.pendingGeneration === pending.generation &&
+        current.generation === pending.generation
+      ) {
+        await writeSession({
+          ...current,
+          pendingToken: null,
+          pendingGeneration: null,
+        });
+      }
+    }
+    throw error;
+  }
   const attached = await attachPendingWindow(
     pending,
     token,

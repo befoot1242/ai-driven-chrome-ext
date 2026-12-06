@@ -18,6 +18,7 @@
 | 機能要件 | `docs/10_requirements/functional/` | `FR-` |
 | 非機能要件 | `docs/10_requirements/non-functional/` | `NFR-<分類>-` |
 | 基本設計 | `docs/20_basic-design/` | `BD-` |
+| デモ・受け入れ記録 | `demos/<BD-ID>/` | 対象の `BD-` |
 | 詳細設計 | `docs/30_detail-design/<機能名>/` | `DD-<機能名>-` |
 | テスト設計 | `docs/40_test-design/` | `TS-` |
 | 設計判断 (ADR) | `docs/80_decisions/` | `ADR-` |
@@ -32,15 +33,17 @@
 
 ## 工程ルール（承認ゲート）
 
-1. 工程は 要件 → 基本設計 → 詳細設計 → テスト設計 → 実装/テスト の順に進める。
+1. 工程は 要件 → 基本設計 → デモ作成・人による受け入れ → 詳細設計 → テスト設計 → 実装/テスト の順に進める。デモの手順と記録は `.github/prompts/03a-demo-acceptance.prompt.md` に従う。
 2. すべての設計書は先頭に front matter（`id` / `status` / `trace`）を持つ。書式は `.github/instructions/docs.instructions.md` に従う。
-3. **上流文書の `status` が `approved` でない場合、その文書を元に下流文書やコードを作成してはならない。** 気づいたら作業を止め、人間に承認を依頼すること。
+3. **上流文書の `status` が `approved` でない場合、その文書を元に下流文書やコードを作成してはならない。** 気づいたら作業を止め、人間に承認を依頼すること。承認済み基本設計に基づくデモは、詳細設計前に `demos/` 内に製品コードと分離して作成できる。
 4. `status` を `approved` に変更するのは人間だけ。AI は `draft` → `review` までしか変更しない。
 5. 下流文書・コード・テストには、必ず上流 ID を `trace` またはコメントで記載する。
    - コード: ファイル先頭コメントに `@trace DD-xxx`
    - テスト: `describe` 名またはコメントに `@trace TS-xxx`
+   - 分離したデモ: ファイル先頭コメントに `@trace BD-xxx`。本実装や本テストは詳細設計・テスト設計の承認が必要。
 6. 外部仕様（Chrome API 等）に依存する判断をしたら、`docs/90_references/index.md` に参照元を追記する。外部ドキュメントの本文は丸ごとコピーしない。
 7. 作業後は `npm run trace` を実行し、`docs/traceability.md` を更新する。
+8. 対象の基本設計と変更範囲に対応するデモの受け入れ記録がない場合、詳細設計の作成・変更を止める。受け入れの判定は人間のみが行う。対象の基本設計またはデモの版を変更した場合は、その範囲を再度受け入れる。既存の成果物を遡って無効とするものではない。
 
 ## 作業継続ルール
 

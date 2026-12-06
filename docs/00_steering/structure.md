@@ -6,7 +6,7 @@
 ├─ .github/
 │  ├─ copilot-instructions.md # Copilot 共通指示
 │  ├─ instructions/           # 実装・テスト・IaC・設計書のルール（applyTo で自動適用）
-│  ├─ prompts/                # 工程ごとの実行プロンプト（01〜06）
+│  ├─ prompts/                # 工程ごとの実行プロンプト（デモを含む）
 │  └─ agents/                 # 専門エージェント（レビュー担当など）
 ├─ docs/
 │  ├─ 00_steering/            # 全工程共通の前提
@@ -19,6 +19,7 @@
 │  ├─ 80_decisions/           # ADR-NNNN
 │  ├─ 90_references/          # 外部参照（REF-NNN）
 │  └─ traceability.md         # 自動生成
+├─ demos/<BD-ID>/            # 基本設計に基づく分離デモ・受け入れ記録
 ├─ src/
 │  ├─ manifest.json
 │  ├─ background/             # Service Worker

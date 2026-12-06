@@ -49,12 +49,14 @@ Copilot Chat（エージェントモード）で `/` から各プロンプトを
 | 1. 機能要件 | `/01-req-functional` | `FR-NNN` | レビューして `status: approved` |
 | 2. 非機能要件 | `/02-req-non-functional` | `NFR-*` | 同上 |
 | 3. 基本設計 | `/03-basic-design` | `BD-NNN`（+ ADR） | 同上 |
-| 4. 詳細設計 | `/04-detail-design` | `DD-<機能>-NNN` | 同上 |
-| 5. テスト設計 | `/05-test-design` | `TS-NNN` | 同上 |
-| 6. 実装・テスト | `/06-implement` | `src/` `tests/` | コードレビュー |
+| 4. デモ・受け入れ | `/03a-demo-acceptance` | `demos/<BD-ID>/` | デモを操作し、対象範囲の受け入れ結果を記録 |
+| 5. 詳細設計 | `/04-detail-design` | `DD-<機能>-NNN` | レビューして `status: approved` |
+| 6. テスト設計 | `/05-test-design` | `TS-NNN` | 同上 |
+| 7. 実装・テスト | `/06-implement` | `src/` `tests/` | コードレビュー |
 
 - 各工程の後、`design-reviewer` エージェントでレビューさせると効率的です。
 - **`status: approved` にするのは人だけ**です。AI は上流が approved でないと下流を作りません（`AGENTS.md` の承認ゲート）。
+- 基本設計の承認後、対象範囲のデモを人が受け入れるまで詳細設計には進みません。デモは製品と分離し、製品の受け入れ試験の代わりにはしません。
 - `npm run trace` で `docs/traceability.md` が更新され、承認ゲート違反や設計漏れが一覧で出ます。CI では `trace:check` で失敗させます。
 
 ## 次にやること

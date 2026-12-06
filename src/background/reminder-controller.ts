@@ -669,11 +669,51 @@ async function authenticateReminderSender(
   });
 }
 
+async function closeUnmatchedReminder(
+  token: string,
+  sender: chrome.runtime.MessageSender,
+): Promise<void> {
+  const identity = readReminderIdentity(sender);
+  const windowId = sender.tab?.windowId;
+  const reminderTabId = sender.tab?.id;
+  if (
+    identity.token !== token || sender.frameId !== 0 ||
+    typeof windowId !== "number" || typeof reminderTabId !== "number"
+  ) return;
+  await serializeForTab(identity.sourceTabId, async () => {
+    const session = await readSession(identity.sourceTabId);
+    if (
+      session && (session.token === token || session.pendingToken === token ||
+        session.windowId === windowId)
+    ) return;
+    const [windows, contexts] = await Promise.all([listWindows(), listReminderContexts()]);
+    const window = windows.find((item) => item.id === windowId);
+    const context = contexts.map(getWindowIdentity).find((item) =>
+      item?.windowId === windowId && item.reminderTabId === reminderTabId &&
+      item.sourceTabId === identity.sourceTabId && item.generation === identity.generation &&
+      item.token === token,
+    );
+    if (
+      context && window?.type === "popup" && window.tabs?.length === 1 &&
+      window.tabs[0]?.id === reminderTabId
+    ) await closeWindow(windowId);
+  });
+}
+
 async function getReminderViewForSender(
   token: string,
   sender: chrome.runtime.MessageSender,
 ): Promise<ReminderView> {
-  const authenticated = await authenticateReminderSender(token, sender);
+  let authenticated: Awaited<ReturnType<typeof authenticateReminderSender>>;
+  try {
+    authenticated = await authenticateReminderSender(token, sender);
+  } catch (error) {
+    if (
+      error instanceof ReminderRequestError &&
+      (error.code === "UNAUTHORIZED" || error.code === "REMINDER_STALE")
+    ) await closeUnmatchedReminder(token, sender);
+    throw error;
+  }
   const view = await getReminderView(authenticated.session);
   if (view.tasks.length === 0) {
     await serializeForTab(authenticated.session.tabId, async () => {

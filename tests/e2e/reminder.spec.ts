@@ -103,6 +103,73 @@ async function waitForReminderPage(context: BrowserContext): Promise<Page> {
 }
 
 test.describe("TS-003 リマインド画面", () => {
+  test("作成イベント後に起動した対応不明の画面を閉じ、正規画面を保持する", async ({
+    extensionContext, extensionId,
+  }) => {
+    const { server, origin } = await startTestServer();
+    let setup: Page | undefined;
+    let source: Page | undefined;
+    let observer: Page | undefined;
+    try {
+      setup = await extensionContext.newPage();
+      await seed(setup, extensionId);
+      await setup.close();
+      setup = undefined;
+
+      source = await extensionContext.newPage();
+      await source.goto(`${origin}/current`);
+      const currentReminder = await waitForReminderPage(extensionContext);
+      await expect(currentReminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+      const rejected = await currentReminder.evaluate(async () =>
+        chrome.runtime.sendMessage({
+          version: 1, requestId: crypto.randomUUID(), kind: "REMINDER_LOAD",
+          payload: { token: crypto.randomUUID() },
+        }),
+      );
+      expect(rejected).toMatchObject({ ok: false, code: "UNAUTHORIZED" });
+      await expect(currentReminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+      observer = await extensionContext.newPage();
+      await observer.goto(`chrome-extension://${extensionId}/options/index.html`);
+      const sourceTabId = await observer.evaluate(async (pageOrigin) => {
+        const tabs = await chrome.tabs.query({});
+        return tabs.find((tab) => tab.url?.startsWith(pageOrigin))?.id ?? null;
+      }, origin);
+      if (typeof sourceTabId !== "number") throw new Error("元タブを取得できません。");
+
+      const worker = extensionContext.serviceWorkers()[0];
+      if (!worker) throw new Error("Service Worker が見つかりません。");
+      await worker.evaluate(() => {
+        const original = chrome.runtime.getContexts.bind(chrome.runtime);
+        let first = true;
+        chrome.runtime.getContexts = async (filter) => {
+          if (first) {
+            first = false;
+            return [];
+          }
+          return original(filter);
+        };
+      });
+      const stalePagePromise = extensionContext.waitForEvent("page");
+      await observer.evaluate(async ({ id, sourceId }) => {
+        const query = new URLSearchParams({
+          sourceTabId: String(sourceId), generation: "1", token: crypto.randomUUID(),
+        });
+        await chrome.windows.create({
+          url: `chrome-extension://${id}/reminder/index.html?${query}`,
+          type: "popup",
+        });
+      }, { id: extensionId, sourceId: sourceTabId });
+      const stalePage = await stalePagePromise;
+      await expect.poll(() => stalePage.isClosed()).toBe(true);
+      await expect(currentReminder.getByTestId("reminder-task-item")).toContainText("リマインド対象");
+    } finally {
+      if (source && !source.isClosed()) await source.close();
+      if (setup && !setup.isClosed()) await setup.close();
+      if (observer && !observer.isClosed()) await observer.close();
+      await stopTestServer(server);
+    }
+  });
+
   test("画面作成後の対応保存前に Worker が停止しても次の遷移で既存画面に復旧する", async ({
     extensionContext, extensionId,
   }) => {

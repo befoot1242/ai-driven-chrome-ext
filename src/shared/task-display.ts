@@ -1,4 +1,4 @@
-// @trace DD-task-002
+// @trace DD-task-002-タスク登録一覧編集画面
 import { sameDomainKey, type DomainKey } from "./domain-types";
 import type { TaskRecord } from "./task-types";
 

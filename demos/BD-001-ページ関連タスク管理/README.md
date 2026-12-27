@@ -1,27 +1,27 @@
-<!-- @trace BD-001 -->
-# BD-001 タスク一覧・期限 UI デモ
+<!-- @trace BD-001-ページ関連タスク管理 -->
+# BD-001-ページ関連タスク管理 タスク一覧・期限 UI デモ
 
 ## 対象範囲
 
-- 対象の基本設計: BD-001
-- 対応要件: FR-002、FR-003
+- 対象の基本設計: BD-001-ページ関連タスク管理
+- 対応要件: FR-002-ページ関連タスクの登録、FR-003-登録済みタスクの管理
 - 対象の変更: 一覧幅720 CSS ピクセル、ヘッダー・絞り込み・タスクカードの再配置、読みやすい本文と操作ボタン、期限の日付入力、新規登録時の現地当日初期値、期限なしの明示操作
 
-承認済み BD の内容を識別できる Git blob ID:
-- `docs/20_basic-design/BD-001_task-management.md`: `3965547ae1034a883cc78663443c8c3483e3f74e`
+対象 BD の内容を識別できる Git blob ID:
+- `docs/20_basic-design/BD-001-ページ関連タスク管理_task-management.md`: `66a44d5cf2078787c4c829f3216724c7911f6a8e`
 
 デモ対象の詳細設計案を識別できる Git blob ID:
-- `docs/30_detail-design/task/DD-task-002_screens.md`: `771448de498d666878dcf816df5692f402e6981f`
+- `docs/30_detail-design/task/DD-task-002-タスク登録一覧編集画面_screens.md`: `07e8682ab1b1078d8e9f9bdb6640eaecc7010b7a`
 
 デモファイルの Git blob ID:
-- `demos/BD-001/index.html`: `7f786954a7eaadbe10144ef1e10cc89c82d903d0`
-- `demos/BD-001/demo.css`: `25502784647c5e30cfded558deb3f9b7da3c8328`
-- `demos/BD-001/demo.js`: `2c6702365e0edec0ea31af051b65e11244acf33b`
-- `demos/BD-001/ui-overview.svg`: `ee68eef69cb5a50888c8a0bf9cd9db280ceff111`
+- `demos/BD-001-ページ関連タスク管理/index.html`: `77080457d8dfb6446dfb92e640bef2b54a91ab8b`
+- `demos/BD-001-ページ関連タスク管理/demo.css`: `fac803a249213fd36f4f7d3ca6e016b534ef8fb2`
+- `demos/BD-001-ページ関連タスク管理/demo.js`: `e12e594c88e00931ab8a04cf74d1f1ce6b568ef6`
+- `demos/BD-001-ページ関連タスク管理/ui-overview.svg`: `ee68eef69cb5a50888c8a0bf9cd9db280ceff111`
 
 ## デモの起動と操作
 
-ブラウザーで `demos/BD-001/index.html` を開く。
+ブラウザーで `demos/BD-001-ページ関連タスク管理/index.html` を開く。
 
 - 一覧幅が720 CSS ピクセルで表示されることを確認する。
 - 720px の幅で本文、見出し、ボタンが細すぎず読めることを確認する。

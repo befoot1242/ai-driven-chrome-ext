@@ -1,4 +1,4 @@
-// @trace DD-task-001
+// @trace DD-task-001-タスクと画像の端末内保存
 import type { ImageRecord, TaskRecord } from "../shared/task-types";
 
 export function calculateLogicalCapacity(tasks: readonly TaskRecord[], images: readonly ImageRecord[]): number {

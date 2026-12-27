@@ -11,13 +11,13 @@
 ├─ docs/
 │  ├─ 00_steering/            # 全工程共通の前提
 │  ├─ 10_requirements/
-│  │  ├─ functional/          # FR-NNN
-│  │  └─ non-functional/      # NFR-<分類>-NNN
-│  ├─ 20_basic-design/        # BD-NNN
-│  ├─ 30_detail-design/<機能>/ # DD-<機能>-NNN
-│  ├─ 40_test-design/         # TS-NNN
-│  ├─ 80_decisions/           # ADR-NNNN
-│  ├─ 90_references/          # 外部参照（REF-NNN）
+│  │  ├─ functional/          # FR-NNN-日本語名
+│  │  └─ non-functional/      # NFR-<分類>-NNN-日本語名
+│  ├─ 20_basic-design/        # BD-NNN-日本語名
+│  ├─ 30_detail-design/<機能>/ # DD-<機能>-NNN-日本語名
+│  ├─ 40_test-design/         # TS-NNN-日本語名
+│  ├─ 80_decisions/           # ADR-NNNN-日本語名
+│  ├─ 90_references/          # 外部参照（REF-NNN-日本語名）
 │  └─ traceability.md         # 自動生成
 ├─ demos/<BD-ID>/            # 基本設計に基づく分離デモ・受け入れ記録
 ├─ src/
@@ -38,6 +38,8 @@
 └─ scripts/
    └─ trace.mjs               # トレーサビリティ表の生成
 ```
+
+文書IDには日本語名を含め、front matter・ファイル名・本文参照・コードの `@trace` に同一のIDを記載する。
 
 ## ルールの置き場所の原則
 

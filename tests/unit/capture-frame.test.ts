@@ -1,8 +1,8 @@
-// @trace TS-001
+// @trace TS-001-タスク登録と撮影
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { waitForVideoFrame } from "../../src/shared/capture-frame";
 
-describe("TS-001 撮影フレームの待機", () => {
+describe("TS-001-タスク登録と撮影 撮影フレームの待機", () => {
   afterEach(() => {
     vi.useRealTimers();
   });

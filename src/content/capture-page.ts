@@ -1,4 +1,4 @@
-// @trace DD-capture-001
+// @trace DD-capture-001-ページ撮影
 import type { CapturePageCommand, CapturePageGeometry } from "../shared/capture-page-types";
 
 type RuntimeCapturePageCommand = CapturePageCommand & { kind: "CAPTURE_PAGE" };

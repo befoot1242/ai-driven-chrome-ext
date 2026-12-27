@@ -1,4 +1,4 @@
-// @trace DD-reminder-001 DD-task-001 DD-task-002 DD-communication-001
+// @trace DD-reminder-001-対象ドメインのリマインド DD-task-001-タスクと画像の端末内保存 DD-task-002-タスク登録一覧編集画面 DD-communication-001-拡張機能内通信
 import { getDomainKeyFromHostname } from "../shared/domain";
 import { sameDomainKey, type DomainKey } from "../shared/domain-types";
 import {

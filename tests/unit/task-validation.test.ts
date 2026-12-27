@@ -1,8 +1,8 @@
-// @trace TS-001 TS-002
+// @trace TS-001-タスク登録と撮影 TS-002-タスク管理と端末内保存
 import { describe, expect, it } from "vitest";
 import { validateTaskForm, type TaskFormFields } from "../../src/shared/task-validation";
 
-describe("TS-001 TS-002 登録・編集の入力検証", () => {
+describe("TS-001-タスク登録と撮影 TS-002-タスク管理と端末内保存 登録・編集の入力検証", () => {
   const valid: TaskFormFields = {
     name: "タスク",
     url: "https://EXAMPLE.com/path",

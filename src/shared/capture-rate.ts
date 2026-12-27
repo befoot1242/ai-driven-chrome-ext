@@ -1,4 +1,4 @@
-// @trace DD-capture-001
+// @trace DD-capture-001-ページ撮影
 
 const CAPTURE_WINDOW_MS = 1_000;
 const MAX_CAPTURES_PER_WINDOW = 2;

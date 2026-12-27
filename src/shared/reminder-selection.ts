@@ -1,4 +1,4 @@
-// @trace DD-reminder-001
+// @trace DD-reminder-001-対象ドメインのリマインド
 import { getDomainKeyFromHostname } from "./domain";
 import { sameDomainKey, type DomainKey } from "./domain-types";
 import { isSuppressionActive } from "./suppression";

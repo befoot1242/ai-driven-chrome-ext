@@ -1,4 +1,4 @@
-// @trace DD-reminder-001
+// @trace DD-reminder-001-対象ドメインのリマインド
 import { isUtcInstant } from "./utc-instant";
 
 export function isSuppressionActive(suppressedUntil: string | null, now: Date): boolean {

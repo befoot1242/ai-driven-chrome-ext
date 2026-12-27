@@ -1,4 +1,4 @@
-// @trace DD-communication-001 DD-task-002 DD-capture-001
+// @trace DD-communication-001-拡張機能内通信 DD-task-002-タスク登録一覧編集画面 DD-capture-001-ページ撮影
 import { sendRuntimeMessage } from "../shared/chrome/runtime-message";
 import type { CapturePageCommand, CapturePageResponse } from "../shared/capture-page-types";
 import type { DomainSuppressionRecord, DraftFields, OperationRef, TaskRecord } from "../shared/task-types";

@@ -1,4 +1,4 @@
-// @trace DD-reminder-001 DD-communication-001
+// @trace DD-reminder-001-対象ドメインのリマインド DD-communication-001-拡張機能内通信
 import { sendRuntimeMessage } from "../shared/chrome/runtime-message";
 import type { DomainSuppressionRecord, TaskRecord } from "../shared/task-types";
 import type { DomainKey } from "../shared/domain-types";

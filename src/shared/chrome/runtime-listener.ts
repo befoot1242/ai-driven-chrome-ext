@@ -1,4 +1,4 @@
-// @trace DD-communication-001
+// @trace DD-communication-001-拡張機能内通信
 
 export function registerMessageListener(
   listener: Parameters<typeof chrome.runtime.onMessage.addListener>[0],

@@ -1,0 +1,97 @@
+<!-- @trace BD-001-ページ関連タスク管理 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title description">
+  <title id="title">BD-001-ページ関連タスク管理 画面遷移図</title>
+  <desc id="description">ショートカット登録、アイコン一覧、編集撮影、対象ページのリマインド遷移と表示条件</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", "Yu Gothic UI", sans-serif; fill: #1f2937; }
+      .title { font-size: 20px; font-weight: 700; }
+      .nodeTitle { font-size: 16px; font-weight: 700; }
+      .body { font-size: 13px; }
+      .note { font-size: 12px; fill: #475569; }
+      .node { fill: #fff; stroke: #64748b; stroke-width: 2; }
+      .screen { fill: #eff6ff; stroke: #2563eb; stroke-width: 2; }
+      .event { fill: #f8fafc; stroke: #94a3b8; stroke-width: 2; }
+      .condition { fill: #fef3c7; stroke: #d97706; stroke-width: 2; }
+      .arrow { fill: none; stroke: #475569; stroke-width: 2.2; marker-end: url(#arrow); }
+      .softArrow { fill: none; stroke: #94a3b8; stroke-width: 1.8; stroke-dasharray: 6 5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1200" height="690" fill="#f8fafc"/>
+  <text x="36" y="42" class="title">基本設計 画面遷移図</text>
+
+  <rect x="44" y="96" width="190" height="76" rx="12" class="event"/>
+  <text x="139" y="126" text-anchor="middle" class="nodeTitle">対応するWebページ</text>
+  <text x="139" y="150" text-anchor="middle" class="body">Ctrl+Shift+Y</text>
+
+  <rect x="310" y="96" width="230" height="76" rx="12" class="screen"/>
+  <text x="425" y="126" text-anchor="middle" class="nodeTitle">SCR-01 タスク登録</text>
+  <text x="425" y="150" text-anchor="middle" class="body">保存 / 取消で終了</text>
+  <path d="M234 134 H310" class="arrow"/>
+  <text x="272" y="120" text-anchor="middle" class="note">起動</text>
+
+  <rect x="620" y="96" width="220" height="76" rx="12" class="event"/>
+  <text x="730" y="126" text-anchor="middle" class="nodeTitle">拡張機能アイコン</text>
+  <text x="730" y="150" text-anchor="middle" class="body">一覧を開く</text>
+
+  <rect x="920" y="96" width="236" height="76" rx="12" class="screen"/>
+  <text x="1038" y="126" text-anchor="middle" class="nodeTitle">SCR-02 タスク一覧</text>
+  <text x="1038" y="150" text-anchor="middle" class="body">絞り込み / 管理 / 編集</text>
+  <path d="M840 134 H920" class="arrow"/>
+
+  <rect x="920" y="246" width="236" height="80" rx="12" class="screen"/>
+  <text x="1038" y="278" text-anchor="middle" class="nodeTitle">SCR-02 タスク編集</text>
+  <text x="1038" y="302" text-anchor="middle" class="body">保存 / 取消</text>
+  <path d="M1038 172 V246" class="arrow"/>
+  <text x="1060" y="212" class="note">編集</text>
+  <path d="M920 286 H872 V134 H840" class="softArrow"/>
+  <text x="862" y="258" text-anchor="end" class="note">保存・取消で一覧へ</text>
+
+  <rect x="620" y="246" width="220" height="80" rx="12" class="event"/>
+  <text x="730" y="278" text-anchor="middle" class="nodeTitle">撮影対象タブ</text>
+  <text x="730" y="302" text-anchor="middle" class="body">利用者が拡張機能を操作</text>
+  <path d="M920 286 H840" class="arrow"/>
+  <text x="880" y="270" text-anchor="middle" class="note">撮影を選択</text>
+
+  <rect x="310" y="246" width="230" height="80" rx="12" class="screen"/>
+  <text x="425" y="278" text-anchor="middle" class="nodeTitle">撮影用画面</text>
+  <text x="425" y="302" text-anchor="middle" class="body">撮影結果を確認</text>
+  <path d="M620 286 H540" class="arrow"/>
+  <text x="580" y="270" text-anchor="middle" class="note">撮影権限後</text>
+  <path d="M425 246 V200 H920" class="softArrow"/>
+  <text x="642" y="192" text-anchor="middle" class="note">結果を持って編集を再開</text>
+
+  <rect x="44" y="430" width="260" height="90" rx="12" class="event"/>
+  <text x="174" y="464" text-anchor="middle" class="nodeTitle">対象ページの遷移</text>
+  <text x="174" y="489" text-anchor="middle" class="body">読み込み / 再読み込み / URL変更</text>
+
+  <polygon points="390,430 505,475 390,520 275,475" class="condition"/>
+  <text x="390" y="470" text-anchor="middle" class="body">表示条件に一致する</text>
+  <text x="390" y="491" text-anchor="middle" class="body">未完了タスクあり?</text>
+  <path d="M304 475 H275" class="arrow"/>
+  <text x="289" y="460" text-anchor="middle" class="note">判定</text>
+
+  <rect x="550" y="430" width="250" height="90" rx="12" class="screen"/>
+  <text x="675" y="464" text-anchor="middle" class="nodeTitle">SCR-03 リマインド</text>
+  <text x="675" y="489" text-anchor="middle" class="body">表示 / 更新 / 停止 / 閉じる</text>
+  <path d="M505 475 H550" class="arrow"/>
+  <text x="528" y="459" text-anchor="middle" class="note">あり</text>
+
+  <rect x="900" y="430" width="230" height="90" rx="12" class="event"/>
+  <text x="1015" y="464" text-anchor="middle" class="nodeTitle">表示しない</text>
+  <text x="1015" y="489" text-anchor="middle" class="body">条件不一致 / 対象なし</text>
+  <path d="M448 437 C540 382 810 382 900 440" class="softArrow"/>
+  <text x="675" y="393" text-anchor="middle" class="note">なし</text>
+
+  <path d="M174 430 V366 H174 V172" class="softArrow"/>
+  <text x="187" y="392" class="note">登録起動元</text>
+  <path d="M800 475 H850 V566 H675 V520" class="softArrow"/>
+  <text x="762" y="559" class="note">同一タブは重複させず、次の対象遷移で再判定</text>
+
+  <rect x="44" y="586" width="1112" height="54" rx="10" fill="#fff" stroke="#cbd5e1"/>
+  <text x="64" y="609" class="note">共通制約: 登録・編集は同時に1件。進行中は別の登録・編集・状態変更・削除・停止設定変更を実行しない。</text>
+  <text x="64" y="628" class="note">リマインドは元タブごとに1画面。元タブを閉じたら対応画面も閉じる。詳細な競合・復旧挙動は詳細設計で定義する。</text>
+</svg>

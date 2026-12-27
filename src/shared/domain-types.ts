@@ -1,4 +1,4 @@
-// @trace DD-reminder-001 DD-task-002
+// @trace DD-reminder-001-対象ドメインのリマインド DD-task-002-タスク登録一覧編集画面
 
 export type DomainKey =
   | { kind: "domain"; value: string }

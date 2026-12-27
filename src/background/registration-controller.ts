@@ -1,4 +1,4 @@
-// @trace DD-task-002 DD-communication-001 DD-task-001
+// @trace DD-task-002-タスク登録一覧編集画面 DD-communication-001-拡張機能内通信 DD-task-001-タスクと画像の端末内保存
 import { openRegistrationWindow } from "../shared/chrome/registration";
 import { getCaptureTarget, saveCaptureTarget } from "../shared/chrome/capture";
 import { getCurrentLocalDate } from "../shared/local-time";

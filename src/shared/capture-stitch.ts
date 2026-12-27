@@ -1,4 +1,4 @@
-// @trace DD-capture-001
+// @trace DD-capture-001-ページ撮影
 
 export interface CapturePoint {
   x: number;

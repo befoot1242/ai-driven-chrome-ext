@@ -1,5 +1,5 @@
 ---
-id: FR-NNN
+id: FR-NNN-機能名
 title: （機能名）
 status: draft
 trace: []
@@ -7,7 +7,7 @@ owner: ""
 updated: YYYY-MM-DD
 ---
 
-# FR-NNN （機能名）
+# FR-NNN-機能名
 
 ## 1. 概要
 

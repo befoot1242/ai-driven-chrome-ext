@@ -1,8 +1,8 @@
-// @trace TS-003 TS-004
+// @trace TS-003-リマインドと停止設定 TS-004-非機能通信と対応環境
 import { describe, expect, it } from "vitest";
 import { isPopupSender, rejectUnavailableRequest } from "../../src/background/message-router";
 
-describe("TS-004 不正な通信要求", () => {
+describe("TS-004-非機能通信と対応環境 不正な通信要求", () => {
   it.each([
     ["未対応の版", { version: 2, requestId: "test", kind: "TASK_QUERY", payload: null }],
     ["不正な種類", { version: 1, requestId: "test", kind: "UNKNOWN", payload: null }],

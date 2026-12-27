@@ -1,4 +1,4 @@
-// @trace DD-task-001 DD-capture-001
+// @trace DD-task-001-タスクと画像の端末内保存 DD-capture-001-ページ撮影
 import { sameDomainKey, type DomainKey } from "../shared/domain-types";
 import { getDomainKeyFromHostname, normalizeHostname } from "../shared/domain";
 import { validateImageLimits } from "../shared/image-validation";

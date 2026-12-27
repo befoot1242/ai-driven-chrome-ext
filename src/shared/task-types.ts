@@ -1,4 +1,4 @@
-// @trace DD-task-001
+// @trace DD-task-001-タスクと画像の端末内保存
 
 export interface TaskRecord {
   id: string;

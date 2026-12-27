@@ -1,4 +1,4 @@
-// @trace DD-task-002 DD-task-001 DD-communication-001 DD-capture-001
+// @trace DD-task-002-タスク登録一覧編集画面 DD-task-001-タスクと画像の端末内保存 DD-communication-001-拡張機能内通信 DD-capture-001-ページ撮影
 import { defineComponent, h, nextTick, onMounted, onUnmounted, ref, type PropType } from "vue";
 import { addDraftImage, getActiveDraft, replaceDraftImage } from "../background/task-repository";
 import { getActiveCaptureTab, openCaptureTab } from "../shared/chrome/capture";

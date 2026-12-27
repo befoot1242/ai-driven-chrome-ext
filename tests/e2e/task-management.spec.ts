@@ -1,4 +1,4 @@
-// @trace TS-001 TS-002 TS-004
+// @trace TS-001-タスク登録と撮影 TS-002-タスク管理と端末内保存 TS-004-非機能通信と対応環境
 import { rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
@@ -63,7 +63,7 @@ async function readStored(page: Page): Promise<{ task: unknown; imageCount: numb
   }));
 }
 
-test.describe("TS-001 TS-002 一覧からのタスク管理", () => {
+test.describe("TS-001-タスク登録と撮影 TS-002-タスク管理と端末内保存 一覧からのタスク管理", () => {
   test("編集内容を保存してから対象URLを開き、再開できる", async ({ extensionContext, extensionId }) => {
     const server = createServer((_request, response) => {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });

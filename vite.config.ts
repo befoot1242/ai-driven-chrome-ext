@@ -1,4 +1,4 @@
-// @trace DD-reminder-001
+// @trace DD-reminder-001-対象ドメインのリマインド
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';

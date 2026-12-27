@@ -1,7 +1,7 @@
-// @trace TS-004
+// @trace TS-004-非機能通信と対応環境
 import { attachPopupTarget, expect, test } from "./extension-fixture";
 
-test.describe("TS-004 popupのフレーム制限", () => {
+test.describe("TS-004-非機能通信と対応環境 popupのフレーム制限", () => {
   test("同じURLを子フレームに読み込む試みをCSPで拒否する", async ({
     extensionContext,
     extensionId,

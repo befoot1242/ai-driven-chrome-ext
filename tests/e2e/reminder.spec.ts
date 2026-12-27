@@ -1,4 +1,4 @@
-// @trace TS-003
+// @trace TS-003-リマインドと停止設定
 import { createServer, type Server } from "node:http";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./extension-fixture";
@@ -102,7 +102,7 @@ async function waitForReminderPage(context: BrowserContext): Promise<Page> {
   return reminder;
 }
 
-test.describe("TS-003 リマインド画面", () => {
+test.describe("TS-003-リマインドと停止設定 リマインド画面", () => {
   test("作成イベント後に起動した対応不明の画面を閉じ、正規画面を保持する", async ({
     extensionContext, extensionId,
   }) => {

@@ -1,4 +1,4 @@
-// @trace DD-communication-001 DD-task-001 DD-capture-001 DD-reminder-001
+// @trace DD-communication-001-拡張機能内通信 DD-task-001-タスクと画像の端末内保存 DD-capture-001-ページ撮影 DD-reminder-001-対象ドメインのリマインド
 import { getRuntimeIdentity, registerMessageListener } from "../shared/chrome/runtime-listener";
 import {
   indicateRegistrationFailure,

@@ -1,4 +1,4 @@
-// @trace TS-003
+// @trace TS-003-リマインドと停止設定
 import { describe, expect, it } from "vitest";
 import type { DomainKey } from "../../src/shared/domain-types";
 import {
@@ -6,7 +6,7 @@ import {
   type ReminderCandidate,
 } from "../../src/shared/reminder-selection";
 
-describe("TS-003 リマインド対象の選別", () => {
+describe("TS-003-リマインドと停止設定 リマインド対象の選別", () => {
   const domain: DomainKey = { kind: "domain", value: "example.com" };
   const now = new Date("2026-11-23T12:00:00.000Z");
   const candidate = (id: string, overrides: Partial<ReminderCandidate> = {}): ReminderCandidate => ({

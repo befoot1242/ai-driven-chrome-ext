@@ -1,6 +1,6 @@
-// @trace TS-001
-// @trace TS-002
-// @trace TS-003
+// @trace TS-001-タスク登録と撮影
+// @trace TS-002-タスク管理と端末内保存
+// @trace TS-003-リマインドと停止設定
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -61,7 +61,7 @@ beforeEach(async () => {
   });
 });
 
-describe("TS-002 タスクと画像の保存", () => {
+describe("TS-002-タスク管理と端末内保存 タスクと画像の保存", () => {
   it("保存と編集で画像を差し替え、URLからホストを再計算する", async () => {
     const saved = await saveTask(task(), [image("old")], null);
     const edited = await saveTask(
@@ -176,7 +176,7 @@ describe("TS-002 タスクと画像の保存", () => {
   });
 });
 
-describe("TS-002 登録・編集の制限と再開", () => {
+describe("TS-002-タスク管理と端末内保存 登録・編集の制限と再開", () => {
   it("並行開始は1件だけ成功し、対応する途中入力だけを残す", async () => {
     const first = registrationDraft();
     const second = registrationDraft("draft-2", "task-2");
@@ -332,7 +332,7 @@ describe("TS-002 登録・編集の制限と再開", () => {
   });
 });
 
-describe("TS-001 撮影画像の途中入力", () => {
+describe("TS-001-タスク登録と撮影 撮影画像の途中入力", () => {
   it("画像を途中入力に追加し、追加順で保持する", async () => {
     const operation = await startDraft(registrationDraft());
 
@@ -462,7 +462,7 @@ describe("TS-001 撮影画像の途中入力", () => {
   });
 });
 
-describe("TS-003 ドメイン停止設定の保存", () => {
+describe("TS-003-リマインドと停止設定 ドメイン停止設定の保存", () => {
   const firstEnd = "2099-01-01T00:00:00.000Z";
   const secondEnd = "2099-02-01T00:00:00.000Z";
   const separate = createDomainSuppressionRepository((hostname) => ({ kind: "host", value: hostname }));
@@ -488,7 +488,7 @@ describe("TS-003 ドメイン停止設定の保存", () => {
     ]);
   });
 
-  describe("TS-003 タスク停止設定の保存", () => {
+  describe("TS-003-リマインドと停止設定 タスク停止設定の保存", () => {
     it("設定・解除で画像を保持し、古い版と現在以前の日時を拒否する", async () => {
       const saved = await saveTask(task(), [image("first")], null);
       const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-23T12:00:00.000Z"));

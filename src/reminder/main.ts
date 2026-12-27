@@ -1,4 +1,4 @@
-// @trace DD-reminder-001 DD-task-002 DD-communication-001
+// @trace DD-reminder-001-対象ドメインのリマインド DD-task-002-タスク登録一覧編集画面 DD-communication-001-拡張機能内通信
 import { createApp, h, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { sameDomainKey } from "../shared/domain-types";
 import { getDomainKeyFromHostname } from "../shared/domain";

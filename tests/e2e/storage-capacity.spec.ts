@@ -1,9 +1,9 @@
-// @trace TS-002
+// @trace TS-002-タスク管理と端末内保存
 import { resolve } from "node:path";
 import { build } from "vite";
 import { expect, test } from "./extension-fixture";
 
-test.describe("TS-002 保存容量の補助確認", () => {
+test.describe("TS-002-タスク管理と端末内保存 保存容量の補助確認", () => {
   test("拡張機能オリジンの IndexedDB で論理容量100MBを保存・再読込する", async ({
     extensionContext,
     extensionId,

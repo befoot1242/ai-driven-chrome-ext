@@ -1,10 +1,10 @@
-// @trace TS-001 TS-002
+// @trace TS-001-タスク登録と撮影 TS-002-タスク管理と端末内保存
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { build } from "vite";
 import { expect, test } from "./extension-fixture";
 
-test.describe("TS-001 登録画面起動の補助確認", () => {
+test.describe("TS-001-タスク登録と撮影 登録画面起動の補助確認", () => {
   test("対象ページの登録と、進行中の別登録の拒否を確認する", async ({ extensionContext, extensionId }) => {
     const server = createServer((_request, response) => {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });

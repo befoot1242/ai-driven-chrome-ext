@@ -1,9 +1,9 @@
-// @trace TS-002
+// @trace TS-002-タスク管理と端末内保存
 import { describe, expect, it } from "vitest";
 import { calculateLogicalCapacity } from "../../src/background/task-capacity";
 import type { ImageRecord, TaskRecord } from "../../src/shared/task-types";
 
-describe("TS-002 保存データの論理容量", () => {
+describe("TS-002-タスク管理と端末内保存 保存データの論理容量", () => {
   it("UTF-8の文字列と画像のバイト数を合計する", () => {
     const task: TaskRecord = {
       id: "1",

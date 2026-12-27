@@ -1,8 +1,8 @@
-// @trace TS-001
+// @trace TS-001-タスク登録と撮影
 import { describe, expect, it } from "vitest";
 import { createPageCapturePlan, pixelRegionsMatch } from "../../src/shared/capture-stitch";
 
-describe("TS-001 読み込み済みページ撮影の分割", () => {
+describe("TS-001-タスク登録と撮影 読み込み済みページ撮影の分割", () => {
   it("縦横のページ端まで、重なりを保った撮影位置を作成する", () => {
     const plan = createPageCapturePlan(250, 190, 100, 80, 20);
     expect(plan).toEqual([
@@ -22,7 +22,7 @@ describe("TS-001 読み込み済みページ撮影の分割", () => {
   });
 });
 
-describe("TS-001 隣接フレームの撮影範囲検証", () => {
+describe("TS-001-タスク登録と撮影 隣接フレームの撮影範囲検証", () => {
   it("わずかな圧縮差は許容し、大きな画素変化を検出する", () => {
     const first = { width: 2, height: 1, data: new Uint8ClampedArray([10, 20, 30, 255, 40, 50, 60, 255]) };
     const close = { width: 2, height: 1, data: new Uint8ClampedArray([15, 24, 34, 255, 40, 50, 60, 255]) };

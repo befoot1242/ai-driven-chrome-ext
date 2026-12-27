@@ -1,4 +1,4 @@
-// @trace DD-communication-001 DD-reminder-001
+// @trace DD-communication-001-拡張機能内通信 DD-reminder-001-対象ドメインのリマインド
 
 export type MessageKind =
   | "OPEN_REGISTRATION"

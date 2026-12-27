@@ -1,4 +1,4 @@
-// @trace TS-003 TS-004
+// @trace TS-003-リマインドと停止設定 TS-004-非機能通信と対応環境
 import type { Page } from "@playwright/test";
 import { expect, test } from "./extension-fixture";
 
@@ -56,7 +56,7 @@ async function readStored(page: Page): Promise<{ task: unknown; images: unknown[
   }));
 }
 
-test.describe("TS-003 一覧のリマインド停止設定", () => {
+test.describe("TS-003-リマインドと停止設定 一覧のリマインド停止設定", () => {
   test("タスクと同一対象のドメイン設定を変更・解除し、他のデータを保持する", async ({
     extensionContext, extensionId,
   }) => {

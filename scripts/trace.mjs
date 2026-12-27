@@ -16,6 +16,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CHECK = process.argv.includes('--check');
 const SKIP_DOCS = new Set(['_template.md', 'README.md', 'index.md', 'traceability.md']);
 const STATUSES = ['draft', 'review', 'approved', 'deprecated'];
+const DOCUMENT_ID = /^(?:FR-\d{3}|NFR-(?:PERF|SEC|AVL|OPS|UX|CMP)-\d{3}|BD-\d{3}|DD-[a-z]+-\d{3}|TS-\d{3}|ADR-\d{4}|REF-\d{3})-[\p{L}\p{N}]+$/u;
+const JAPANESE_ID_SUFFIX = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
@@ -64,6 +66,12 @@ for (const file of walk(join(ROOT, 'docs')).filter((f) => f.endsWith('.md'))) {
     problems.push(`front matter に id がありません: ${rel(file)}`);
     continue;
   }
+  if (!DOCUMENT_ID.test(fm.id) || !JAPANESE_ID_SUFFIX.test(fm.id.split('-').at(-1))) {
+    problems.push(`日本語名を含むID形式ではありません: ${fm.id}（${rel(file)}）`);
+  }
+  if (!file.split(sep).pop().startsWith(`${fm.id}_`)) {
+    problems.push(`ファイル名のIDが front matter と一致しません: ${fm.id}（${rel(file)}）`);
+  }
   if (docs.has(fm.id)) problems.push(`ID が重複しています: ${fm.id}（${rel(file)} / ${docs.get(fm.id).file}）`);
   if (!STATUSES.includes(fm.status)) problems.push(`status が不正です: ${fm.id} = "${fm.status}"`);
   docs.set(fm.id, {
@@ -81,7 +89,8 @@ for (const base of ['src', 'tests']) {
   let files = [];
   try { files = walk(join(ROOT, base)); } catch { continue; }
   for (const file of files.filter((f) => /\.(ts|tsx|js|mjs|vue|html)$/.test(f))) {
-    for (const [, id] of readFileSync(file, 'utf8').matchAll(/@trace\s+([A-Z]+(?:-[A-Za-z0-9]+)+)/g)) {
+    for (const [, id] of readFileSync(file, 'utf8')
+      .matchAll(/@trace\s+([A-Z]+(?:-[A-Za-z0-9]+)*-[\p{L}\p{N}]+)/gu)) {
       if (!codeRefs.has(id)) codeRefs.set(id, new Set());
       codeRefs.get(id).add(rel(file));
     }

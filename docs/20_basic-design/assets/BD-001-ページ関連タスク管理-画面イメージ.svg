@@ -1,0 +1,101 @@
+<!-- @trace BD-001-ページ関連タスク管理 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="620" viewBox="0 0 1440 620" role="img" aria-labelledby="title description">
+  <title id="title">BD-001-ページ関連タスク管理 三画面の基本設計イメージ</title>
+  <desc id="description">タスク登録、タスク一覧と編集、リマインドの3画面を並べたワイヤーフレーム</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", "Yu Gothic UI", sans-serif; fill: #1f2937; }
+      .caption { font-size: 19px; font-weight: 700; }
+      .heading { font-size: 17px; font-weight: 700; }
+      .body { font-size: 14px; }
+      .small { font-size: 12px; fill: #475569; }
+      .window { fill: #fff; stroke: #94a3b8; stroke-width: 2; }
+      .field { fill: #fff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .card { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
+      .primary { fill: #1d4ed8; }
+      .primaryText { font-size: 14px; font-weight: 700; fill: #fff; }
+      .outline { fill: #fff; stroke: #94a3b8; stroke-width: 1.5; }
+      .badge { fill: #dbeafe; }
+    </style>
+  </defs>
+  <rect width="1440" height="620" fill="#f1f5f9"/>
+
+  <text x="36" y="42" class="caption">基本設計 画面イメージ — 画面詳細・寸法・操作状態は詳細設計で確定</text>
+
+  <g transform="translate(36 72)">
+    <text x="0" y="0" class="heading">A　SCR-01 タスク登録</text>
+    <rect x="0" y="18" width="430" height="500" rx="12" class="window"/>
+    <rect x="0" y="18" width="430" height="48" rx="12" fill="#eff6ff"/>
+    <text x="22" y="49" class="heading">タスク登録</text>
+    <text x="22" y="90" class="small">起動元: https://example.com/article</text>
+    <text x="22" y="116" class="small">対象ドメイン: example.com</text>
+    <text x="22" y="155" class="body">タスク名（必須）</text>
+    <rect x="22" y="166" width="386" height="38" rx="6" class="field"/>
+    <text x="22" y="232" class="body">期限　　詳細</text>
+    <rect x="22" y="243" width="176" height="38" rx="6" class="field"/>
+    <rect x="210" y="243" width="198" height="38" rx="6" class="field"/>
+    <text x="22" y="310" class="body">画像 1 / 10</text>
+    <rect x="22" y="322" width="104" height="90" rx="6" class="card"/>
+    <rect x="36" y="336" width="76" height="48" rx="4" fill="#dbeafe"/>
+    <text x="46" y="402" class="small">画像1</text>
+    <rect x="22" y="430" width="170" height="40" rx="7" class="outline"/>
+    <text x="43" y="456" class="body">撮影範囲を選択</text>
+    <rect x="202" y="430" width="102" height="40" rx="7" class="primary"/>
+    <text x="225" y="456" class="primaryText">撮影</text>
+    <rect x="242" y="478" width="78" height="32" rx="6" class="outline"/>
+    <text x="259" y="499" class="small">取消</text>
+    <rect x="328" y="478" width="80" height="32" rx="6" class="primary"/>
+    <text x="347" y="499" class="primaryText">保存</text>
+  </g>
+
+  <g transform="translate(505 72)">
+    <text x="0" y="0" class="heading">B　SCR-02 タスク一覧・編集</text>
+    <rect x="0" y="18" width="430" height="500" rx="12" class="window"/>
+    <rect x="0" y="18" width="430" height="48" rx="12" fill="#eff6ff"/>
+    <text x="22" y="49" class="heading">タスク一覧　　3件</text>
+    <text x="22" y="91" class="small">完了状態</text>
+    <rect x="22" y="101" width="177" height="36" rx="6" class="field"/>
+    <text x="36" y="125" class="body">全件　⌄</text>
+    <text x="211" y="91" class="small">対象ドメイン</text>
+    <rect x="211" y="101" width="197" height="36" rx="6" class="field"/>
+    <text x="225" y="125" class="body">全件　⌄</text>
+    <rect x="22" y="153" width="386" height="144" rx="9" class="card"/>
+    <rect x="38" y="168" width="76" height="22" rx="11" class="badge"/>
+    <text x="48" y="184" class="small">未完了</text>
+    <text x="38" y="211" class="heading">タスク名と期限</text>
+    <text x="38" y="234" class="small">対象ドメイン: example.com</text>
+    <rect x="38" y="248" width="82" height="36" rx="6" class="primary"/>
+    <text x="59" y="271" class="primaryText">編集</text>
+    <rect x="128" y="248" width="114" height="36" rx="6" class="outline"/>
+    <text x="143" y="271" class="small">完了にする</text>
+    <rect x="250" y="248" width="142" height="36" rx="6" class="outline"/>
+    <text x="264" y="271" class="small">リマインド停止</text>
+    <rect x="22" y="311" width="386" height="144" rx="9" class="card"/>
+    <rect x="38" y="326" width="76" height="22" rx="11" class="badge"/>
+    <text x="48" y="342" class="small">完了</text>
+    <text x="38" y="369" class="heading">別のタスク</text>
+    <text x="38" y="392" class="small">期限・対象ドメインを表示</text>
+    <text x="38" y="431" class="small">絞り込み結果0件・取得エラーも明確に表示</text>
+    <text x="22" y="485" class="small">編集画面では名前・URL・期限・詳細・画像を編集</text>
+  </g>
+
+  <g transform="translate(974 72)">
+    <text x="0" y="0" class="heading">C　SCR-03 リマインド</text>
+    <rect x="0" y="18" width="430" height="500" rx="12" class="window"/>
+    <rect x="0" y="18" width="430" height="48" rx="12" fill="#eff6ff"/>
+    <text x="22" y="49" class="heading">このページのタスク</text>
+    <text x="22" y="91" class="small">example.com　・　未完了タスク 2件</text>
+    <rect x="22" y="111" width="386" height="116" rx="9" class="card"/>
+    <text x="40" y="145" class="heading">記事を読み返す</text>
+    <text x="40" y="170" class="small">期限: 2026-12-28</text>
+    <text x="40" y="196" class="small">詳細がある場合はこの領域に表示</text>
+    <rect x="22" y="240" width="386" height="116" rx="9" class="card"/>
+    <text x="40" y="274" class="heading">内容を確認する</text>
+    <text x="40" y="299" class="small">期限: なし</text>
+    <text x="40" y="325" class="small">完了タスクと停止対象は表示しない</text>
+    <rect x="22" y="378" width="175" height="40" rx="7" class="outline"/>
+    <text x="43" y="404" class="body">ドメイン停止</text>
+    <rect x="282" y="450" width="126" height="40" rx="7" class="primary"/>
+    <text x="318" y="476" class="primaryText">閉じる</text>
+  </g>
+</svg>

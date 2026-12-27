@@ -1,4 +1,4 @@
-// @trace TS-001 TS-002 TS-003 TS-004
+// @trace TS-001-タスク登録と撮影 TS-002-タスク管理と端末内保存 TS-003-リマインドと停止設定 TS-004-非機能通信と対応環境
 import { chromium, expect, test as base, type BrowserContext } from "@playwright/test";
 import { resolve } from "node:path";
 

@@ -1,8 +1,8 @@
-// @trace TS-003
+// @trace TS-003-リマインドと停止設定
 import { describe, expect, it } from "vitest";
 import { getDomainKey, getDomainKeyFromHostname } from "../../src/shared/domain";
 
-describe("TS-003 対象ドメインの判定", () => {
+describe("TS-003-リマインドと停止設定 対象ドメインの判定", () => {
   it("サブドメインを正規化して同じ対象にする", () => {
     expect(getDomainKey("https://WWW.Example.com/a")).toEqual(
       getDomainKey("https://shop.example.com/b"),

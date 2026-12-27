@@ -1,4 +1,4 @@
-// @trace DD-capture-001 DD-communication-001
+// @trace DD-capture-001-ページ撮影 DD-communication-001-拡張機能内通信
 
 export interface CaptureTarget {
   tabId: number;

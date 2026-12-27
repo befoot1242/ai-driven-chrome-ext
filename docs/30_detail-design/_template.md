@@ -1,5 +1,5 @@
 ---
-id: DD-<feature>-NNN
+id: DD-<feature>-NNN-設計対象
 title: （設計対象）
 status: draft
 trace: []        # BD の ID
@@ -7,9 +7,9 @@ owner: ""
 updated: YYYY-MM-DD
 ---
 
-# DD-<feature>-NNN （設計対象）
+# DD-<feature>-NNN-設計対象
 
-> 配置: `docs/30_detail-design/<feature>/DD-<feature>-NNN_<name>.md`
+> 配置: `docs/30_detail-design/<feature>/DD-<feature>-NNN-設計対象_<name>.md`
 
 ## 1. 概要
 

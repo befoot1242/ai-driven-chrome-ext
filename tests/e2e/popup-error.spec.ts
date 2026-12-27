@@ -1,7 +1,7 @@
-// @trace TS-002 TS-004
+// @trace TS-002-タスク管理と端末内保存 TS-004-非機能通信と対応環境
 import { attachPopupTarget, expect, test } from "./extension-fixture";
 
-test.describe("TS-002 一覧表示と取得エラー", () => {
+test.describe("TS-002-タスク管理と端末内保存 一覧表示と取得エラー", () => {
   test("旧形式の一時データを移行できない場合、空一覧とせず通知する", async ({
     extensionContext,
     extensionId,

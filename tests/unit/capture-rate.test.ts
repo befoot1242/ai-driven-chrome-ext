@@ -1,8 +1,8 @@
-// @trace TS-001
+// @trace TS-001-タスク登録と撮影
 import { describe, expect, it } from "vitest";
 import { getCaptureWaitMs } from "../../src/shared/capture-rate";
 
-describe("TS-001 撮影回数の制限", () => {
+describe("TS-001-タスク登録と撮影 撮影回数の制限", () => {
   it("直近1秒の呼び出しが2回に達した場合、境界まで待機する", () => {
     expect(getCaptureWaitMs([], 0)).toBe(0);
     expect(getCaptureWaitMs([0], 0)).toBe(0);

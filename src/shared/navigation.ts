@@ -1,4 +1,4 @@
-// @trace DD-reminder-001
+// @trace DD-reminder-001-対象ドメインのリマインド
 
 export type NavigationKind = "completed" | "history" | "fragment";
 export type NavigationDecision = "evaluate" | "ignore" | "unknown";

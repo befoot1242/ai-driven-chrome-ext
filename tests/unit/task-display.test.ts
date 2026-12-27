@@ -1,10 +1,10 @@
-// @trace TS-002
+// @trace TS-002-タスク管理と端末内保存
 import { describe, expect, it } from "vitest";
 import { createTaskListView, isTaskOverdue, sortTasks } from "../../src/shared/task-display";
 import type { DomainKey } from "../../src/shared/domain-types";
 import type { TaskRecord } from "../../src/shared/task-types";
 
-describe("TS-002 期限超過の判定", () => {
+describe("TS-002-タスク管理と端末内保存 期限超過の判定", () => {
   const now = new Date(2026, 10, 23, 12);
 
   it.each([
@@ -17,7 +17,7 @@ describe("TS-002 期限超過の判定", () => {
     expect(isTaskOverdue({ dueDate, completed }, now)).toBe(expected);
   });
 
-  describe("TS-002 タスク一覧の絞り込み", () => {
+  describe("TS-002-タスク管理と端末内保存 タスク一覧の絞り込み", () => {
     const task = (id: string, hostname: string, completed: boolean, dueDate: string | null): TaskRecord => ({
       id,
       url: `https://${hostname}/`,
@@ -94,7 +94,7 @@ describe("TS-002 期限超過の判定", () => {
     });
   });
 
-  describe("TS-002 タスク一覧の並び順", () => {
+  describe("TS-002-タスク管理と端末内保存 タスク一覧の並び順", () => {
     it("期限、登録日時、IDの順に並べ、期限のないタスクを最後に置く", () => {
       const make = (id: string, dueDate: string | null, createdAt: string): TaskRecord => ({
         id,

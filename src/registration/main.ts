@@ -1,4 +1,4 @@
-// @trace DD-task-002 DD-communication-001
+// @trace DD-task-002-タスク登録一覧編集画面 DD-communication-001-拡張機能内通信
 import { createApp, h, onMounted, ref } from "vue";
 import { TaskEditor } from "../popup/editor";
 import {

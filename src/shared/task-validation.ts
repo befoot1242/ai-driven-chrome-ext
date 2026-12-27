@@ -1,4 +1,4 @@
-// @trace DD-task-001 DD-task-002
+// @trace DD-task-001-タスクと画像の端末内保存 DD-task-002-タスク登録一覧編集画面
 
 export interface TaskFormFields {
   name: string;

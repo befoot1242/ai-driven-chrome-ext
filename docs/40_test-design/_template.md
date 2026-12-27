@@ -1,5 +1,5 @@
 ---
-id: TS-NNN
+id: TS-NNN-テスト対象
 title: （テスト対象）
 status: draft
 trace: []        # FR / NFR / DD の ID
@@ -7,7 +7,7 @@ owner: ""
 updated: YYYY-MM-DD
 ---
 
-# TS-NNN （テスト対象）
+# TS-NNN-テスト対象
 
 ## 1. テスト対象と範囲
 

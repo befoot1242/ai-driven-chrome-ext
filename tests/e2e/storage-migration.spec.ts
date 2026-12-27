@@ -1,9 +1,9 @@
-// @trace TS-002
+// @trace TS-002-タスク管理と端末内保存
 import { resolve } from "node:path";
 import { build } from "vite";
 import { expect, test } from "./extension-fixture";
 
-test.describe("TS-002 保存データの版更新", () => {
+test.describe("TS-002-タスク管理と端末内保存 保存データの版更新", () => {
   for (const legacyStore of [null, "edit_drafts", "capture_temp"] as const) {
     test(legacyStore === null ? "既存データを保持して版2に更新する" : `${legacyStore} があれば更新を中止する`, async ({
       extensionContext,

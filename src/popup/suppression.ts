@@ -1,4 +1,4 @@
-// @trace DD-task-002 DD-task-001 DD-communication-001 DD-reminder-001
+// @trace DD-task-002-タスク登録一覧編集画面 DD-task-001-タスクと画像の端末内保存 DD-communication-001-拡張機能内通信 DD-reminder-001-対象ドメインのリマインド
 import { defineComponent, h, nextTick, onMounted, ref, type PropType } from "vue";
 import type { DomainKey } from "../shared/domain-types";
 import { getCurrentTimeZone, getLocalTimeCandidates, type LocalTimeCandidate } from "../shared/local-time";

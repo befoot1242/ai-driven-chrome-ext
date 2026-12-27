@@ -1,8 +1,8 @@
-// @trace TS-003
+// @trace TS-003-リマインドと停止設定
 import { describe, expect, it } from "vitest";
 import { isSuppressionActive } from "../../src/shared/suppression";
 
-describe("TS-003 停止終了日時の判定", () => {
+describe("TS-003-リマインドと停止設定 停止終了日時の判定", () => {
   const end = "2026-11-23T12:00:00.000Z";
 
   it.each([

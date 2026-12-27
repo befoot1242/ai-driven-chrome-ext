@@ -1,4 +1,4 @@
-// @trace DD-capture-001
+// @trace DD-capture-001-ページ撮影
 
 const FRAME_WAIT_TIMEOUT_MS = 10_000;
 

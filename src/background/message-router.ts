@@ -1,4 +1,4 @@
-// @trace DD-communication-001 DD-reminder-001
+// @trace DD-communication-001-拡張機能内通信 DD-reminder-001-対象ドメインのリマインド
 import type { MessageErrorResponse, MessageKind } from "../shared/messages";
 
 const MESSAGE_KINDS: ReadonlySet<string> = new Set<MessageKind>([

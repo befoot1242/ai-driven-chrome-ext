@@ -1,5 +1,5 @@
 ---
-id: NFR-XXX-NNN
+id: NFR-XXX-NNN-要件名
 title: （要件名）
 status: draft
 trace: []
@@ -7,7 +7,7 @@ owner: ""
 updated: YYYY-MM-DD
 ---
 
-# NFR-XXX-NNN （要件名）
+# NFR-XXX-NNN-要件名
 
 分類: PERF / AVL / SEC / OPS / UX / CMP のいずれか
 

@@ -1,6 +1,7 @@
 // @trace DD-task-002 DD-communication-001 DD-task-001
 import { openRegistrationWindow } from "../shared/chrome/registration";
 import { getCaptureTarget, saveCaptureTarget } from "../shared/chrome/capture";
+import { getCurrentLocalDate } from "../shared/local-time";
 import type { OperationRef } from "../shared/task-types";
 import { startDraft, TaskRepositoryError } from "./task-repository";
 
@@ -29,7 +30,7 @@ export async function beginRegistration(
       kind: "registration",
       taskId: crypto.randomUUID(),
       baseRevision: null,
-      fields: { name: "", url: url.href, dueDate: "", detail: "" },
+      fields: { name: "", url: url.href, dueDate: getCurrentLocalDate(), detail: "" },
       images: [],
     });
   } catch (error) {

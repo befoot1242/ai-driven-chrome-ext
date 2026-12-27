@@ -1,0 +1,40 @@
+<!-- @trace BD-001 -->
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>タスク一覧・期限デモ</title>
+    <link rel="stylesheet" href="./demo.css" />
+  </head>
+  <body>
+    <main class="demo">
+      <h1>タスク一覧・期限デモ</h1>
+      <p id="today"></p>
+      <section aria-labelledby="task-list-title">
+        <h2 id="task-list-title">タスク一覧（560px）</h2>
+        <ul class="task-list">
+          <li>
+            <strong class="task-name">非常に長いタスク名でも利用可能な幅に折り返して表示されることを確認するためのサンプルタスク</strong>
+            <p class="task-domain">対象ドメイン: a-long-subdomain.example.com</p>
+            <p>期限: <span id="demo-due-date"></span></p>
+            <div class="actions">
+              <button type="button">編集</button>
+              <button type="button">完了にする</button>
+              <button type="button">リマインド停止</button>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <section aria-labelledby="due-date-title">
+        <h2 id="due-date-title">期限入力</h2>
+        <label>
+          期限
+          <input id="due-date" type="date" />
+        </label>
+        <button id="due-none" type="button">期限なし</button>
+      </section>
+    </main>
+    <script type="module" src="./demo.js"></script>
+  </body>
+</html>

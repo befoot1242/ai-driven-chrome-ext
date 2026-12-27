@@ -1,0 +1,57 @@
+/* @trace BD-001 */
+:root {
+  color: #111827;
+  background: #fff;
+  font-family: sans-serif;
+}
+
+body {
+  width: 560px;
+  max-width: 100vw;
+  min-height: 560px;
+  margin: 0;
+  overflow: auto;
+}
+
+.demo {
+  padding: 16px;
+}
+
+.task-list {
+  padding: 0;
+  list-style: none;
+}
+
+.task-list li {
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.task-name,
+.task-domain {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+label,
+input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+}
+
+button {
+  margin: 4px 4px 4px 0;
+  padding: 8px 12px;
+  color: #fff;
+  background: #1d4ed8;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}

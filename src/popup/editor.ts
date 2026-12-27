@@ -562,13 +562,24 @@ export const TaskEditor = defineComponent({
           h("p", { "data-testid": "edit-domain" },
             hostname ? `対象ドメイン: ${getDomainKeyFromHostname(hostname).value}` : "対象ドメイン: URLを確認してください。"),
           h("label", [
-            "期限（YYYY-MM-DD）",
+            "期限",
             h("input", {
+              type: "date",
               ref: dateElement, value: fields.value.dueDate, disabled: working.value || capturing.value,
               "data-testid": "edit-due-date", onInput: (event: Event) => changeField("dueDate", event),
             }),
             errors.value.dueDate ? h("span", { class: "error" }, errors.value.dueDate) : null,
           ]),
+          h("button", {
+            type: "button",
+            disabled: working.value || capturing.value,
+            "data-testid": "due-date-none",
+            onClick: () => {
+              fields.value = { ...fields.value, dueDate: "" };
+              errors.value = {};
+              scheduleSave();
+            },
+          }, "期限なし"),
           h("label", [
             "詳細",
             h("textarea", {

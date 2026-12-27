@@ -1,7 +1,14 @@
 // @trace TS-003
 import { Temporal as TemporalPolyfill } from "@js-temporal/polyfill";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getLocalTimeCandidates } from "../../src/shared/local-time";
+import { getCurrentLocalDate, getLocalTimeCandidates } from "../../src/shared/local-time";
+
+describe("TS-002 現地日の初期値", () => {
+  it("UTC日付ではなく端末の現地年月日を YYYY-MM-DD で返す", () => {
+    const now = new Date(2026, 11, 7, 23, 45);
+    expect(getCurrentLocalDate(now)).toBe("2026-12-07");
+  });
+});
 
 describe("TS-003 停止終了日時の変換", () => {
   beforeEach(() => {

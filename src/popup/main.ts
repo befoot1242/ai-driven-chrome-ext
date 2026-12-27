@@ -318,23 +318,25 @@ createApp({
                   ? "タスクはありません。" : "条件に一致するタスクはありません。")
                 : h("ul", { "data-testid": "task-list" }, list.value.tasks.map((task) =>
                   h("li", { key: task.id, "data-testid": "task-item" }, [
-                    h("strong", task.name),
-                    h("p", `対象ドメイン: ${getDomainKeyFromHostname(task.hostname).value}`),
+                    h("strong", { class: "task-name" }, task.name),
+                    h("p", { class: "task-domain" }, `対象ドメイン: ${getDomainKeyFromHostname(task.hostname).value}`),
                     h("p", `期限: ${task.dueDate ?? "なし"}`),
                     h("p", `${task.completed ? "完了" : "未完了"}${isTaskOverdue(task, new Date()) ? "（期限超過）" : ""}`),
-                    h("button", { type: "button", disabled: busy.value,
-                      "data-testid": "task-edit", onClick: () => startEdit(task) }, "編集"),
-                    h("button", { type: "button", disabled: busy.value,
-                      "data-testid": "task-toggle", onClick: () => toggle(task) },
-                    task.completed ? "未完了にする" : "完了にする"),
-                    h("button", { type: "button", disabled: busy.value,
-                      "data-testid": "task-suppression", onClick: () => openTaskSuppression(task) }, "リマインド停止"),
-                    h("button", { type: "button", disabled: busy.value,
-                      ref: (element: unknown) => {
-                        if (element instanceof HTMLButtonElement) deleteButtons.set(task.id, element);
-                        else deleteButtons.delete(task.id);
-                      },
-                      "data-testid": "task-delete", onClick: () => confirm({ kind: "task", task }) }, "削除"),
+                    h("div", { class: "task-actions" }, [
+                      h("button", { type: "button", disabled: busy.value,
+                        "data-testid": "task-edit", onClick: () => startEdit(task) }, "編集"),
+                      h("button", { type: "button", disabled: busy.value,
+                        "data-testid": "task-toggle", onClick: () => toggle(task) },
+                      task.completed ? "未完了にする" : "完了にする"),
+                      h("button", { type: "button", disabled: busy.value,
+                        "data-testid": "task-suppression", onClick: () => openTaskSuppression(task) }, "リマインド停止"),
+                      h("button", { type: "button", disabled: busy.value,
+                        ref: (element: unknown) => {
+                          if (element instanceof HTMLButtonElement) deleteButtons.set(task.id, element);
+                          else deleteButtons.delete(task.id);
+                        },
+                        "data-testid": "task-delete", onClick: () => confirm({ kind: "task", task }) }, "削除"),
+                    ]),
                   ]),
                 )),
             ]),

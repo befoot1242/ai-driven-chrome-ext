@@ -9,30 +9,79 @@
   </head>
   <body>
     <main class="demo">
-      <h1>タスク一覧・期限デモ</h1>
-      <p id="today"></p>
-      <section aria-labelledby="task-list-title">
-        <h2 id="task-list-title">タスク一覧（560px）</h2>
-        <ul class="task-list">
-          <li>
-            <strong class="task-name">非常に長いタスク名でも利用可能な幅に折り返して表示されることを確認するためのサンプルタスク</strong>
-            <p class="task-domain">対象ドメイン: a-long-subdomain.example.com</p>
-            <p>期限: <span id="demo-due-date"></span></p>
-            <div class="actions">
-              <button type="button">編集</button>
-              <button type="button">完了にする</button>
-              <button type="button">リマインド停止</button>
-            </div>
-          </li>
-        </ul>
-      </section>
-      <section aria-labelledby="due-date-title">
-        <h2 id="due-date-title">期限入力</h2>
+      <header class="app-header">
+        <div>
+          <p class="eyebrow">タスク管理</p>
+          <h1>タスク一覧</h1>
+        </div>
+        <span class="count">3件</span>
+      </header>
+
+      <section class="filters" aria-label="一覧の絞り込み">
         <label>
-          期限
-          <input id="due-date" type="date" />
+          完了状態
+          <select>
+            <option>全件</option>
+            <option>未完了</option>
+            <option>完了</option>
+          </select>
         </label>
-        <button id="due-none" type="button">期限なし</button>
+        <label>
+          対象ドメイン
+          <select>
+            <option>example.com</option>
+            <option>docs.example.com</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="task-list" aria-labelledby="task-list-title">
+        <h2 id="task-list-title" class="sr-only">タスク</h2>
+        <article class="task-card">
+          <div class="task-heading">
+            <div>
+              <p class="status overdue">期限超過・未完了</p>
+              <h3>サイト公開前の最終確認と各画面の動作確認</h3>
+            </div>
+            <span class="due-date">期限: 2026-12-26</span>
+          </div>
+          <p class="task-domain">対象ドメイン: example.com</p>
+          <div class="task-actions">
+            <button class="primary" type="button">編集</button>
+            <button type="button">完了にする</button>
+            <button class="secondary" type="button">リマインド停止</button>
+            <button class="danger" type="button">削除</button>
+          </div>
+        </article>
+
+        <article class="task-card">
+          <div class="task-heading">
+            <div>
+              <p class="status">未完了</p>
+              <h3>非常に長いタスク名でも利用可能な幅に折り返して表示できることを確認するサンプルタスク</h3>
+            </div>
+            <span class="due-date">期限: <span id="demo-due-date"></span></span>
+          </div>
+          <p class="task-domain">対象ドメイン: a-long-subdomain.example.com</p>
+          <div class="task-actions">
+            <button class="primary" type="button">編集</button>
+            <button type="button">完了にする</button>
+            <button class="secondary" type="button">リマインド停止</button>
+            <button class="danger" type="button">削除</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="due-editor" aria-labelledby="due-date-title">
+        <h2 id="due-date-title">期限入力の確認</h2>
+        <p id="today"></p>
+        <div class="due-controls">
+          <label>
+            期限
+            <input id="due-date" type="date" />
+          </label>
+          <button id="due-none" class="secondary" type="button">期限なし</button>
+        </div>
       </section>
     </main>
     <script type="module" src="./demo.js"></script>

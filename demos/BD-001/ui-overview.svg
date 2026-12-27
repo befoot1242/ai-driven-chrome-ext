@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="600" viewBox="0 0 720 600" role="img" aria-labelledby="title desc">
+  <title id="title">タスク一覧の画面イメージ</title>
+  <desc id="desc">720px幅のポップアップでヘッダー、絞り込み、タスクカード、操作ボタンを表示する案</desc>
+  <rect width="720" height="600" fill="#f8fafc"/>
+  <rect x="20" y="20" width="680" height="560" rx="12" fill="#ffffff" stroke="#d1d5db"/>
+
+  <text x="44" y="54" fill="#475569" font-family="sans-serif" font-size="13" font-weight="700">タスク管理</text>
+  <text x="44" y="82" fill="#111827" font-family="sans-serif" font-size="20" font-weight="700">タスク一覧</text>
+  <rect x="610" y="44" width="64" height="34" rx="17" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="642" y="66" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="13" font-weight="700">3件</text>
+
+  <rect x="44" y="104" width="632" height="86" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+  <text x="64" y="128" fill="#334155" font-family="sans-serif" font-size="13" font-weight="700">完了状態</text>
+  <rect x="64" y="138" width="280" height="38" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="78" y="162" fill="#111827" font-family="sans-serif" font-size="14">全件</text>
+  <text x="374" y="128" fill="#334155" font-family="sans-serif" font-size="13" font-weight="700">対象ドメイン</text>
+  <rect x="374" y="138" width="280" height="38" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="388" y="162" fill="#111827" font-family="sans-serif" font-size="14">example.com</text>
+
+  <rect x="44" y="210" width="632" height="150" rx="12" fill="#ffffff" stroke="#d1d5db"/>
+  <rect x="64" y="230" width="112" height="24" rx="12" fill="#fee2e2"/>
+  <text x="120" y="246" text-anchor="middle" fill="#b91c1c" font-family="sans-serif" font-size="12" font-weight="700">期限超過・未完了</text>
+  <text x="64" y="278" fill="#111827" font-family="sans-serif" font-size="17" font-weight="700">サイト公開前の最終確認と各画面の動作確認</text>
+  <text x="64" y="304" fill="#475569" font-family="sans-serif" font-size="13">対象ドメイン: example.com</text>
+  <text x="600" y="246" text-anchor="end" fill="#475569" font-family="sans-serif" font-size="13" font-weight="700">期限: 2026-12-26</text>
+  <rect x="64" y="322" width="90" height="40" rx="7" fill="#1d4ed8"/>
+  <text x="109" y="347" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="700">編集</text>
+  <rect x="162" y="322" width="126" height="40" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="225" y="347" text-anchor="middle" fill="#1f2937" font-family="sans-serif" font-size="14" font-weight="700">完了にする</text>
+  <rect x="296" y="322" width="132" height="40" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="362" y="347" text-anchor="middle" fill="#1f2937" font-family="sans-serif" font-size="14" font-weight="700">リマインド停止</text>
+  <rect x="436" y="322" width="72" height="40" rx="7" fill="#ffffff" stroke="#fecaca"/>
+  <text x="472" y="347" text-anchor="middle" fill="#b91c1c" font-family="sans-serif" font-size="14" font-weight="700">削除</text>
+
+  <rect x="44" y="380" width="632" height="150" rx="12" fill="#ffffff" stroke="#d1d5db"/>
+  <rect x="64" y="400" width="72" height="24" rx="12" fill="#e2e8f0"/>
+  <text x="100" y="416" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="12" font-weight="700">未完了</text>
+  <text x="64" y="448" fill="#111827" font-family="sans-serif" font-size="17" font-weight="700">長いタスク名でもカード内で折り返して表示する</text>
+  <text x="64" y="474" fill="#475569" font-family="sans-serif" font-size="13">対象ドメイン: a-long-subdomain.example.com</text>
+  <text x="600" y="416" text-anchor="end" fill="#475569" font-family="sans-serif" font-size="13" font-weight="700">期限: なし</text>
+  <rect x="64" y="492" width="90" height="40" rx="7" fill="#1d4ed8"/>
+  <text x="109" y="517" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="700">編集</text>
+  <rect x="162" y="492" width="126" height="40" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="225" y="517" text-anchor="middle" fill="#1f2937" font-family="sans-serif" font-size="14" font-weight="700">完了にする</text>
+  <rect x="296" y="492" width="132" height="40" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="362" y="517" text-anchor="middle" fill="#1f2937" font-family="sans-serif" font-size="14" font-weight="700">リマインド停止</text>
+  <rect x="436" y="492" width="72" height="40" rx="7" fill="#ffffff" stroke="#fecaca"/>
+  <text x="472" y="517" text-anchor="middle" fill="#b91c1c" font-family="sans-serif" font-size="14" font-weight="700">削除</text>
+</svg>

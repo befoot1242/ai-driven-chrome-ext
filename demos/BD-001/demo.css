@@ -6,52 +6,191 @@
 }
 
 body {
-  width: 560px;
+  box-sizing: border-box;
+  width: 720px;
   max-width: 100vw;
-  min-height: 560px;
+  min-height: 600px;
   margin: 0;
   overflow: auto;
+  font-size: 14px;
+  background: #f8fafc;
 }
 
 .demo {
-  padding: 16px;
+  padding: 20px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.app-header h1,
+.due-editor h2 {
+  margin: 2px 0 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.eyebrow,
+.count,
+.status,
+.task-domain,
+.due-date {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+}
+
+.count {
+  min-width: 56px;
+  padding: 8px 10px;
+  text-align: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 700;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
 }
 
 .task-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
   padding: 0;
-  list-style: none;
 }
 
-.task-list li {
+.task-card {
+  padding: 16px;
   border: 1px solid #d1d5db;
-  border-radius: 6px;
-  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
 }
 
-.task-name,
+.task-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.task-heading h3 {
+  margin: 6px 0 8px;
+  font-size: 17px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-weight: 700;
+}
+
+.status.overdue {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.due-date {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
 .task-domain {
   overflow-wrap: anywhere;
 }
 
-.actions {
+.task-actions,
+.due-controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 label,
-input {
+input,
+select {
+  box-sizing: border-box;
   display: block;
   width: 100%;
-  box-sizing: border-box;
+  min-height: 40px;
   margin-top: 4px;
+  font-size: 14px;
+}
+
+.due-controls label {
+  flex: 1 1 240px;
+}
+
+.due-editor {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
 }
 
 button {
-  margin: 4px 4px 4px 0;
-  padding: 8px 12px;
-  color: #fff;
-  background: #1d4ed8;
-  border: 0;
-  border-radius: 4px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
+}
+
+button.primary {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #fff;
+}
+
+button.danger {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 680px) {
+  .filters,
+  .task-heading {
+    grid-template-columns: 1fr;
+  }
+
+  .due-date {
+    white-space: normal;
+  }
 }

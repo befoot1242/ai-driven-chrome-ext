@@ -14,12 +14,10 @@
 | NFR-CMP-001-対応ブラウザ | [対応ブラウザ](./10_requirements/non-functional/NFR-CMP-001-対応ブラウザ_chrome-support.md) | review | IDと本文を確認し、人が再承認する |
 | NFR-PERF-001-リマインドの表示時間 | [リマインドの表示時間](./10_requirements/non-functional/NFR-PERF-001-リマインドの表示時間_reminder-latency.md) | review | IDと本文を確認し、人が再承認する |
 | NFR-SEC-001-タスクデータの外部送信禁止 | [タスクデータの外部送信禁止](./10_requirements/non-functional/NFR-SEC-001-タスクデータの外部送信禁止_no-data-transmission.md) | review | IDと本文を確認し、人が再承認する |
-| BD-001-ページ関連タスク管理 | [ページに関連するタスク管理](./20_basic-design/BD-001-ページ関連タスク管理_task-management.md) | review | 画面一覧・画面イメージ・画面遷移図を確認し、デモを再受け入れしたうえで人が再承認する |
 | DD-capture-001-ページ撮影 | [ページのスクリーンショット取得](./30_detail-design/capture/DD-capture-001-ページ撮影_screenshot.md) | review | ID・本文・上流参照を確認し、人が再承認する |
 | DD-communication-001-拡張機能内通信 | [拡張機能内のメッセージと送信元確認](./30_detail-design/communication/DD-communication-001-拡張機能内通信_messages.md) | review | ID・本文・上流参照を確認し、人が再承認する |
 | DD-reminder-001-対象ドメインのリマインド | [対象ドメインのリマインド](./30_detail-design/reminder/DD-reminder-001-対象ドメインのリマインド_reminder.md) | review | ID・本文・上流参照を確認し、人が再承認する |
 | DD-task-001-タスクと画像の端末内保存 | [タスクと画像の端末内保存](./30_detail-design/task/DD-task-001-タスクと画像の端末内保存_storage.md) | review | ID・本文・上流参照を確認し、人が再承認する |
-| DD-task-002-タスク登録一覧編集画面 | [タスク登録・一覧・編集画面](./30_detail-design/task/DD-task-002-タスク登録一覧編集画面_screens.md) | review | 新しい画面案を人が再受け入れし、ID・本文を再承認する |
 | TS-001-タスク登録と撮影 | [タスク登録と撮影](./40_test-design/TS-001-タスク登録と撮影_registration-capture.md) | review | ID・本文・上流参照を確認し、人が再承認する |
 | TS-002-タスク管理と端末内保存 | [タスク管理と端末内保存](./40_test-design/TS-002-タスク管理と端末内保存_management-storage.md) | review | ID・本文・上流参照を確認し、人が再承認する |
 | TS-003-リマインドと停止設定 | [リマインドと停止設定](./40_test-design/TS-003-リマインドと停止設定_reminder.md) | review | ID・本文・上流参照を確認し、人が再承認する |

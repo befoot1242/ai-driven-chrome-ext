@@ -8,10 +8,10 @@
 - 対象の変更: 一覧幅720 CSS ピクセル、ヘッダー・絞り込み・タスクカードの再配置、読みやすい本文と操作ボタン、期限の日付入力、新規登録時の現地当日初期値、期限なしの明示操作
 
 対象 BD の内容を識別できる Git blob ID:
-- `docs/20_basic-design/BD-001-ページ関連タスク管理_task-management.md`: `66a44d5cf2078787c4c829f3216724c7911f6a8e`
+- `docs/20_basic-design/BD-001-ページ関連タスク管理_task-management.md`: `7f68b7288e89afb18d0f5238f4c5e6d0e9164f38`
 
 デモ対象の詳細設計案を識別できる Git blob ID:
-- `docs/30_detail-design/task/DD-task-002-タスク登録一覧編集画面_screens.md`: `07e8682ab1b1078d8e9f9bdb6640eaecc7010b7a`
+- `docs/30_detail-design/task/DD-task-002-タスク登録一覧編集画面_screens.md`: `62354fb457594bda7ee9bd8fc5f5a08440db70b2`
 
 デモファイルの Git blob ID:
 - `demos/BD-001-ページ関連タスク管理/index.html`: `77080457d8dfb6446dfb92e640bef2b54a91ab8b`
@@ -53,8 +53,8 @@
 
 ## デモ受け入れ
 
-- 状態: 未実施
-- 実施者: 未定
-- 日付: 未定
-- 結果: 未実施
-- 指摘と対応: 人の実機確認が必要
+- 状態: 受け入れ済み
+- 実施者: 利用者
+- 日付: 2026-12-27
+- 結果: 受け入れ
+- 指摘と対応: なし

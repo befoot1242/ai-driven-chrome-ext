@@ -6,7 +6,7 @@
 
 | ID | 文書 | 状態 | 次の対応 |
 |---|---|---|---|
-| FR-002-ページ関連タスクの登録 | [ページに関連するタスクの登録](./10_requirements/functional/FR-002-ページ関連タスクの登録_task-registration.md) | review | IDと本文を確認し、人が再承認する |
+| FR-002-ページ関連タスクの登録 | [ページに関連するタスクの登録](./10_requirements/functional/FR-002-ページ関連タスクの登録_task-registration.md) | review | 操作イメージと本文を確認し、人が再承認する |
 | FR-003-登録済みタスクの管理 | [登録済みタスクの管理](./10_requirements/functional/FR-003-登録済みタスクの管理_task-management.md) | review | IDと本文を確認し、人が再承認する |
 | FR-004-対象ドメインでのタスクリマインド | [対象ドメインでのタスクリマインド](./10_requirements/functional/FR-004-対象ドメインでのタスクリマインド_task-reminder.md) | review | IDと本文を確認し、人が再承認する |
 | NFR-AVL-001-端末内の保存容量 | [端末内の保存容量](./10_requirements/non-functional/NFR-AVL-001-端末内の保存容量_local-capacity.md) | review | IDと本文を確認し、人が再承認する |
